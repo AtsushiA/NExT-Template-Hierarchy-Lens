@@ -2,7 +2,7 @@
 
 English | [日本語](README.md)
 
-Adds **badges for customized templates**, **a filter for customized templates only**, and **a tree view of the template hierarchy** to the Templates list of the Site Editor. The list of template parts gets the badges and the filter too.
+Adds **badges for customized templates**, **a filter for customized templates only**, and **a tree view of the template hierarchy** to the Templates list of the Site Editor. The list of template parts gets the badges and the filter too. The **Appearance > Template hierarchy** screen shows the whole hierarchy, templates not created yet included.
 
 See which theme templates were edited, and which post type and screen each template is for, right from the list.
 
@@ -17,6 +17,11 @@ See which theme templates were edited, and which post type and screen each templ
   - Taxonomies of two or more post types are grouped as "Shared taxonomies", with the names of their post types (for example "Related: Posts, News").
   - Ancestor templates that do not exist yet are shown dimmed, as "(not created) archive-news ›".
 - **Fallback template** — The "Fallback" column shows the template WordPress would use if this one did not exist. Hover it to see the order in which WordPress looks for templates, each marked as existing (✓) or not created (✗).
+- **Template hierarchy screen** — Adds a screen dedicated to the tree, under Appearance > **Template hierarchy**.
+  - Standard templates and templates of post types and taxonomies (for example `archive-news`) that do not exist yet are shown as "Not created" nodes, with the template used instead.
+  - Switch between the "Logical tree" (by post type) and the "Fallback order" (the order in which WordPress actually looks for a replacement).
+  - "Hide missing templates" leaves only the existing templates in the tree.
+  - Click a title to open the template in the Site Editor.
 - **Template parts too** — The list of Patterns > Template parts gets the same badges and "Customization" filter (the tree and the fallback are for templates only).
 - **Only adds to the core screen** — Built on the public APIs of the Site Editor (Entity Fields API and view configuration). It never removes or overrides the views or fields of core: deactivating the plugin only removes what it added.
 - **Japanese translation included**
@@ -33,6 +38,14 @@ In Site Editor > **Templates** (`/wp-admin/site-editor.php?p=/template`), the si
 | Template hierarchy | `site-editor.php?p=/template&activeView=ntmhl-tree` |
 
 Existing views such as "All templates" get the "Customization" column (badges) and filter. The "Fallback" column can be added from the view options.
+
+Appearance > **Template hierarchy** (`/wp-admin/themes.php?page=ntmhl-hierarchy`) is shown to users who can edit the theme (`edit_theme_options`), with block themes only.
+
+| Display | URL |
+|---|---|
+| Logical tree (default) | `themes.php?page=ntmhl-hierarchy` |
+| Fallback order | `themes.php?page=ntmhl-hierarchy&mode=fallback` |
+| Hide missing templates | Add `&missing=0` to the URLs above |
 
 In Site Editor > Patterns > **Template parts** (`/wp-admin/site-editor.php?p=/pattern&postType=wp_template_part&categoryId=all-parts`), the list of all parts and the lists of the areas (header, footer…) get the "Customization" column (badges) and filter too.
 
@@ -76,7 +89,7 @@ In the actual fallback, `taxonomy-genre` falls back to `taxonomy`, then `archive
 
 1. Download `next-template-hierarchy-lens-x.y.z.zip` from [Releases](https://github.com/AtsushiA/NExT-Template-Hierarchy-Lens/releases)
 2. In the admin, go to Plugins > Add New > Upload Plugin, upload the zip and activate it
-3. Open Site Editor > Templates
+3. Open Site Editor > Templates, or Appearance > Template hierarchy
 
 ---
 
@@ -86,7 +99,9 @@ In the actual fallback, `taxonomy-genre` falls back to `taxonomy`, then `archive
 - The "Template hierarchy" view shows 100 templates per page. With more than 100 templates, a group can be split across pages.
 - Template parts get no "Customized" view. The Patterns screen does not apply the filters of the views of its sidebar: it only splits the list by area, so such a view would always be empty. Use the "Customization" filter instead. Template parts share one view setting across areas, so the filter stays when you open an area such as the header or the footer.
 - Template parts are not part of the tree (core groups them by area).
-- Templates that do not exist are not rows of the tree: they appear in the breadcrumb of their descendants (a dedicated screen is planned for v3).
+- In the "Template hierarchy" view of the Site Editor, templates that do not exist are not rows: they appear in the breadcrumb of their descendants. To see them as nodes, use Appearance > Template hierarchy.
+- The template hierarchy screen only displays. It cannot create a template from a missing node (core has no URL that opens the creation of a template by slug): use "Add new template" in the Site Editor.
+- The fallback order of the template hierarchy screen is the one `get_template_hierarchy()` returns. Sites that change the template shown with `template_include` or similar may render something else.
 
 ---
 
@@ -94,10 +109,11 @@ In the actual fallback, `taxonomy-genre` falls back to `taxonomy`, then `archive
 
 | Hook | Type | Arguments | Use |
 |---|---|---|---|
-| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | Overrides the customization status (`theme` / `plugin` / `customized` / `user`). `$post_type` is `wp_template` or `wp_template_part` (since 0.2.0, which applies it to template parts too) |
+| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | Overrides the customization status (`theme` / `plugin` / `customized` / `user`). `$post_type` is `wp_template` or `wp_template_part` (since 0.2.0, which applies it to template parts too). Since 0.3.0, also applied on the template hierarchy screen |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | Chooses the post type a taxonomy goes under, for example to put a shared taxonomy under the archive of one post type |
 | `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom` | Overrides the group, parent and order (`group`, `parent`, `weight`, `taxonomy`) of a template |
-| `ntmhl_enabled_views` | filter | `string[] $views` | Leaves out views of the plugin (`ntmhl-customized`, `ntmhl-tree`) |
+| `ntmhl_enabled_views` | filter | `string[] $views` | Leaves out views of the plugin (`ntmhl-customized`, `ntmhl-tree`). Leave out `ntmhl-tree` if you only use the template hierarchy screen |
+| `ntmhl_candidate_templates` | filter | `string[] $slugs` | Adds or removes the templates the template hierarchy screen shows even when they do not exist (since 0.3.0). By default: the standard templates, and the templates of each post type and taxonomy |
 
 ```php
 // Put the shared taxonomy "area" under the archive of news.
@@ -133,8 +149,11 @@ includes/
   class-ntmhl-rest.php               … `ntmhl` REST field
   class-ntmhl-entity-fields.php      … Entity Fields
   class-ntmhl-view-config.php        … Views of the sidebar
+  class-ntmhl-template-tree.php      … Tree of the template hierarchy screen (missing templates, logical / fallback order)
+  class-ntmhl-admin-page.php         … Appearance > Template hierarchy
 assets/js/template-fields.js         … Rendering of the fields (ES module, no build step)
 assets/css/template-fields.css       … Styles of the badges and the tree
+assets/css/admin-page.css            … Styles of the template hierarchy screen
 languages/                           … Translations
 ```
 

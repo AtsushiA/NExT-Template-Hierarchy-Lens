@@ -2,9 +2,9 @@
 
 | 項目 | 内容 |
 |---|---|
-| 文書バージョン | 0.10 |
-| 更新日 | 2026-12-13 |
-| ステータス | v1 を 0.1.0 としてリリース済み（決定内容は「12. 決定事項」）。v2（F5）を 0.2.0 としてリリース済み。v3 の範囲は「10. ロードマップ」 |
+| 文書バージョン | 0.13 |
+| 更新日 | 2026-12-14 |
+| ステータス | v1 を 0.1.0 としてリリース済み（決定内容は「12. 決定事項」）。v2（F5）を 0.2.0 としてリリース済み。v3（F6：テンプレート階層画面）を実装済みで、0.3.0 としてリリース準備中（「13. マイルストーン」M8） |
 | 検証環境 | Local `test-ai`（管理画面 http://test-ai.local/wp-admin/ ／テンプレート一覧 `site-editor.php?p=/template`）／WordPress 7.2／PHP 8.3／テーマ unitone 28.9.4（ブロックテーマ） |
 
 ---
@@ -187,6 +187,35 @@ v1 では対応せず、v2（0.2.0）で対応する（「12. 決定事項」Q5�
 - パーツにはツリー（F3）と次点（F4）を適用しない。パーツはコアがエリア（ヘッダー／フッターなど）ごとに分類しているため。
 - 一覧下部の件数（「N items」）と「すべて選択」は、一括操作できるパーツ（編集済み・ユーザー作成）が 1 件以上あるときだけコアが表示する。未編集のパーツだけに絞り込むと件数は出ないが、コアの仕様なので対応しない。
 
+### F6. テンプレート階層画面【v3】
+
+サイトエディターの外に、ツリー専用の管理画面を追加する（「12. 決定事項」Q8〜Q10）。テンプレート一覧のビュー（F3）では、次の 3 点ができないため。
+
+- 未作成のテンプレートを節として表示する（DataViews は存在するレコードしか表示できない）
+- 論理ツリーと、実際のフォールバック順のツリーを切り替える
+- ビューの保存状態に左右されずに表示する（R2）
+
+1. **場所**：外観 ＞ テンプレート階層（`themes.php?page=ntmhl-hierarchy`）。権限は `edit_theme_options`。メニューはブロックテーマのときだけ出す（サイトエディターと同じ条件）。
+2. **作り方**：PHP で HTML を描画する通常の管理画面にする（Q8）。ビルドはしない。表示の切り替えは URL パラメーターとリンクで行い、JS は使わない。
+3. **表示モード**（URL パラメーター `mode`）
+   - `logical`（既定）：論理ツリー（5 章）。グループごとに見出しを付ける。
+   - `fallback`：フォールバック順のツリー（5.5）。`index` を根にした 1 本のツリー。
+   - 画面上部のリンク「論理ツリー | フォールバック順」で切り替える（コアの一覧の `subsubsub` と同じ見た目）。値が不正なら `logical` にする。
+4. **未作成の節**（URL パラメーター `missing`、既定は表示）
+   - 5.6 の範囲の未作成テンプレートを節として表示する（Q9）。
+   - 「未作成を隠す」「未作成を表示」のリンクで切り替える（`missing=0`／パラメーターなし）。
+   - 隠したときは、各テンプレートを「いちばん近い既存の祖先」の子として表示する。フォールバック順では、親が次点テンプレート（F4）になる。
+5. **各行**（テーブル。論理ツリーではグループの見出し行を挟む）
+   - 「テンプレート」列：インデント（1 階層あたり 1.25em、深さ 1 以上で先頭に「└」）、タイトル、スラッグ（等幅・淡色）。スクリーンリーダー向けに「階層レベル N」を付ける。
+     - 既存のテンプレートは、タイトルをサイトエディターへのリンクにする（`site-editor.php?p=/wp_template/{id}&canvas=edit`。F3 の行クリックと同じ画面）。
+     - 未作成のテンプレートは淡色にし、「未作成」のラベルを付ける。タイトルはコアの既定名（`get_default_block_template_types()` の `title`）を使い、ないものは「アーカイブ：{投稿タイプ名}」「個別：{投稿タイプ名}」「{タクソノミー名}」とする。
+     - 論理ツリーの「共有タクソノミー」グループでは、関連する投稿タイプ名を表示する（F3 の 5）。
+   - 「編集状態」列：F1 と同じバッジ（編集済み／ユーザー作成）。未編集と未作成は空。
+   - 「代わりに使われるテンプレート」列：既存のテンプレートは次点（F4）、未作成のテンプレートは実際に使われるテンプレート（チェーンで最初に存在するもの）のスラッグ。ツールチップでチェーン全体を F4 と同じ形式で出す。
+6. **件数**：表の上に「テンプレート N 件（うち未作成 M 件）」を表示する。未作成を隠したときは「テンプレート N 件」とする。
+7. **しないこと**：作成・編集・削除はしない（1.4 非ゴール）。未作成の節から作成画面へのリンクも出さない（コアに、スラッグを指定してテンプレートの作成画面を開く URL がないため）。画面上部に、サイトエディターのテンプレート一覧へのボタンを置く。
+8. v1 の「テンプレート階層」ビュー（F3）は残す（Q10）。不要なら `ntmhl_enabled_views` で外せる。
+
 ---
 
 ## 5. 階層モデル（論理ツリー）
@@ -274,6 +303,53 @@ v1 では対応せず、v2（0.2.0）で対応する（「12. 決定事項」Q5�
     └（未作成）archive-news › ジャンル   taxonomy-genre   [ユーザー作成]
 ```
 
+### 5.5 フォールバック順のツリー（v3、F6）
+
+- 親は、`get_template_hierarchy( slug, is_custom )` が返すチェーンの「自分の次」の要素にする。チェーンの先頭が自分でない場合（カスタムテンプレートは `page > singular > index` が返る）は、チェーンの先頭を親にする。`index` が根になる。
+- 親がまだ節にないときは、未作成の節として加える（根までたどる）。
+- 兄弟の並び順：コアの既定テンプレートの順（`index`、`home`、`front-page`、`singular`、`single`、`page`、`archive`、`author`、`category`、`taxonomy`、`date`、`tag`、`attachment`、`search`、`privacy-policy`、`404`）を先にし、それ以外はスラッグの昇順。
+- 論理ツリーとの違い：`taxonomy-genre` は `archive-news` の下ではなく、`taxonomy` の下に入る（5.1）。
+
+WordPress 7.2 で確認したチェーンの例と、それから作るツリー：
+
+```
+index
+├ home
+│ └ front-page
+├ singular
+│ ├ single
+│ │ ├ attachment
+│ │ └ single-news
+│ │   └ single-news-foo
+│ └ page
+│   ├ page-about
+│   └ template-page-blank   （カスタムテンプレート）
+├ archive
+│ ├ author
+│ ├ category
+│ │ └ category-news
+│ ├ taxonomy
+│ │ └ taxonomy-genre
+│ │   └ taxonomy-genre-new
+│ ├ date
+│ ├ tag
+│ └ archive-news
+├ search
+├ privacy-policy
+└ 404
+```
+
+### 5.6 未作成の節の範囲（v3、F6）
+
+画面に未作成の節として出すのは次のテンプレートだけにする（Q9）。
+
+- コアの既定テンプレート 16 種（5.5 の並び順の一覧）
+- 表示できるカスタム投稿タイプ（`post`・`page`・`attachment` 以外）ごとに `single-{pt}`。アーカイブがある投稿タイプは `archive-{pt}` も
+- 表示できるタクソノミー（`category`・`post_tag`・`post_format` 以外）ごとに `taxonomy-{tax}`
+- 既存テンプレートの祖先（論理ツリーとフォールバック順のそれぞれで）
+
+個別スラッグのテンプレート（`single-news-foo`、`category-news` など）は、作成済みのものだけを表示する。`get_default_block_template_types()` には投稿フォーマットのターム用テンプレートや、テーマが足した種類も入るが、数が多くツリーが読みにくくなるので候補にしない。候補はフィルター `ntmhl_candidate_templates` で増減できる（7.5）。
+
 ---
 
 ## 6. 画面仕様
@@ -295,6 +371,28 @@ v1 では対応せず、v2（0.2.0）で対応する（「12. 決定事項」Q5�
 
 - グリッドの各カードのタイトルの下に、作成者と並べてバッジを表示する。
 - テーブルでは「編集状態」列として表示する。
+
+### 6.3 テンプレート階層画面（外観 ＞ テンプレート階層、v3）
+
+```
+テンプレート階層                                   [サイトエディターで開く]
+論理ツリー | フォールバック順                       未作成を隠す
+テンプレート 25 件（うち未作成 11 件）
+┌──────────────────────────────────────┬──────────┬────────────────────┐
+│ テンプレート                          │ 編集状態  │ 代わりに使われる     │
+├──────────────────────────────────────┴──────────┴────────────────────┤
+│ サイト全体                                                            │
+│ インデックス                index                                     │
+│ フロントページ  [未作成]    front-page              home              │
+│ ...                                                                   │
+│ ニュース（news）                                                      │
+│ アーカイブ：ニュース [未作成] archive-news          archive           │
+│   └ ジャンル                taxonomy-genre [ユーザー作成] archive     │
+│     └ ジャンル: 新製品      taxonomy-genre-new      taxonomy-genre    │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+- 見出しの下に、表示モードの説明を 1 文で出す。論理ツリー：「どの投稿タイプの、どの画面用のテンプレートかで並べています。」フォールバック順：「テンプレートがないときに WordPress が代わりに使う順で並べています。」
 
 ---
 
@@ -419,6 +517,7 @@ add_filter( 'get_entity_view_config_posttype_wp_template', function ( $data ) {
 | `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | 編集状態の判定を上書きする。v2 からテンプレートパーツにも適用し、第 3 引数 `$post_type`（`wp_template` か `wp_template_part`）で区別できるようにした |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | タクソノミーを配置する投稿タイプを決める（共有タクソノミー向け） |
 | `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom`<br>`$placement`：`group`、`parent`、`weight`（兄弟間の順序）、`taxonomy` | グループ・親・並び順を個別に上書きする。祖先の計算にも適用されるので、親を変えると子孫の深さと順序も変わる。型が合わない値は元の値に戻す |
+| `ntmhl_candidate_templates` | filter | `string[] $slugs`（5.6 の候補） | テンプレート階層画面（F6）に未作成の節として出すテンプレートを増減する。v3 で追加 |
 | `ntmhl_enabled_views` | filter | `string[] $views`（初期値：`['ntmhl-customized','ntmhl-tree']`） | 追加するサイドバービューを減らす。知らないスラッグは無視し、並び順は常に「編集済み → テンプレート階層」。配列以外を返したときは両方を追加する。`default_view` への `ntmhl_status` の追加は止めない |
 
 ### 7.6 ファイル構成
@@ -433,8 +532,11 @@ includes/
   class-ntmhl-rest.php               … REST フィールド `ntmhl`
   class-ntmhl-entity-fields.php      … Entity Fields の登録
   class-ntmhl-view-config.php        … ビュー設定のパッチ
+  class-ntmhl-template-tree.php      … テンプレート階層画面のツリー（既存＋未作成、論理／フォールバック順。v3）
+  class-ntmhl-admin-page.php         … 外観 ＞ テンプレート階層 の登録と描画（v3）
 assets/js/template-fields.js         … script module（各フィールドの getValue / render / sort）。ビルドしない素の ES モジュール
-assets/css/template-fields.css       … バッジとツリーのスタイル
+assets/css/template-fields.css       … バッジとツリーのスタイル（テンプレート階層画面でも読み込む）
+assets/css/admin-page.css            … テンプレート階層画面のスタイル（v3）
 languages/                           … .pot、ja の .po / .mo、script module 用の JSON（md5 はモジュールのパス）
 tests/phpunit/                       … Unit（Brain Monkey）と Integration（wp-env の tests-cli）
 tests/e2e/plugins/ntmhl-e2e-fixtures.php … E2E・手動確認用の投稿タイプとタクソノミー（9.2）。wp-env の両環境に配置し、初期状態は無効
@@ -442,6 +544,8 @@ tests/e2e/fixtures/create-templates.php  … 「5.4」の例のテンプレー�
 tests/e2e/global-setup.ts            … tests 環境に HTTP でログインし、ブラウザ用のセッションを保存する
 tests/e2e/template-hierarchy.spec.ts … E2E（9.2）
 tests/e2e/template-parts.spec.ts     … パーツの E2E（9.2、F5）
+tests/e2e/hierarchy-screen.spec.ts   … テンプレート階層画面の E2E（9.2、F6）
+tests/e2e/fixtures/templates.ts      … テンプレート一覧と階層画面の E2E で共通の準備・後片付け（9.2）
 playwright.config.ts                 … tests 環境の URL：WP_BASE_URL → .wp-env.override.json の testsPort → 8889
 .github/workflows/ci.yml             … phpcs、PHPUnit、Plugin Check、E2E
 .github/workflows/release.yml        … タグ（x.y.z）で zip を作り、GitHub Release に添付
@@ -450,6 +554,26 @@ README.md  README.en.md  SPEC.md
 
 - 配布は GitHub Releases で行い、WordPress.org には公開しない。そのため `readme.txt` は作らず、ほかの NExT プラグインと同じく `README.md`（日本語）と `README.en.md`（英語）を置く。
 - 配布用 zip は `.distignore` に書いたファイルを除いたもの。実行時の Composer／npm の依存もビルド工程もないので、zip の中身は PHP・JS・CSS・翻訳ファイルだけになる。
+
+### 7.7 テンプレート階層画面の構成（v3）
+
+```
+[PHP]
+ ├ add_action( 'admin_menu' ) → add_theme_page( …, 'edit_theme_options', 'ntmhl-hierarchy', … )   ※ wp_is_block_theme() のときだけ
+ ├ admin_enqueue_scripts（この画面だけ）→ template-fields.css、admin-page.css
+ └ NTMHL_Admin_Page::render()
+      └ NTMHL_Template_Tree（NTMHL_Site_Context と NTMHL_Hierarchy_Builder を使う）
+           ├ candidates()            … 5.6 の候補（ntmhl_candidate_templates を適用）
+           ├ logical( $missing )     … グループごとの行（論理ツリー）
+           └ fallback( $missing )    … index を根にした行（フォールバック順）
+```
+
+- `NTMHL_Site_Context` に、既存テンプレートの `id`、`is_custom`、編集状態を持たせる。編集状態は REST フィールドと同じ判定（`ntmhl_template_status` を含む）を共通の関数で行う。
+- 行の形：`slug`、`title`、`exists`、`is_custom`、`status`（既存のみ）、`id`（既存のみ）、`depth`、`parent`、`fallback`（F4 と同じ `chain` と `next`。`next` が「代わりに使われるテンプレート」）。論理ツリーの行には `group`、`related_post_types`、`sort_key` も付ける。
+- 未作成の `single-{投稿タイプ}` の名前は、コアが作成時に付ける名前に合わせて単数形のラベル（`singular_name`）を使う。
+- 論理ツリーの親・グループ・並び順は、`NTMHL_Hierarchy_Builder` の `place()` と `build()` をそのまま使う。`ntmhl_template_node` フィルターも同じく効く。
+- 未作成を隠すときの親は、祖先をたどって最初に存在するテンプレートにする。深さもそれに合わせて数え直す。
+- 出力はすべて `esc_html()`／`esc_attr()`／`esc_url()` でエスケープする。データの書き込みはしない。
 
 - 開発基盤はほかの NExT プラグインと揃える：`@wordpress/env`、phpcs（WordPress Coding Standards）、PHPUnit、Playwright、husky + lint-staged。
 - script module はビルドせず、素の ES モジュールとして書く。JSX は使わず `window.wp.element.createElement` で描画し、`window.wp.*` は描画時に参照する（エディターが読み込み済みのため）。ビルド工程がないので R5 は発生しない。
@@ -484,6 +608,7 @@ README.md  README.en.md  SPEC.md
   - 並び替え用のキーの順序が「5.4」の表示例と一致すること
 - フォールバック：検証環境で確認した `get_template_hierarchy()` の結果（例：`single-my-cpt-foo > single-my-cpt > single > singular > index`）と、次点テンプレートが一致すること。
 - パーツ（F5）：REST フィールドの値（テーマのまま／編集済み／ユーザー作成）、`_fields` 指定時、`ntmhl_template_status` の第 3 引数、フィールドの登録（`ntmhl_status` だけ）とビュー設定（`default_view` にだけ追加し、`view_list` には足さない）。
+- テンプレート階層画面（F6）：候補（5.6、フィルターでの増減）、論理ツリーとフォールバック順の親・深さ・並び順、未作成を隠したときの付け替え、カスタムテンプレートの扱い、メニューの登録条件（ブロックテーマ・権限）、描画結果（リンク、エスケープ、件数）。
 - Integration テストは wp-env の tests 環境で、テーブル接頭辞 `wptests_` を指定して実行する（`npm run test:php:integration`）。wp-env はサイトも PHPUnit も接頭辞 `wp_` を使うので、指定しないと PHPUnit の初期化で E2E 用のサイト（プラグインの有効化、テーマ）が消える。
 - CI では `bin/install-wp-tests.sh` と MySQL サービスで、WordPress latest × PHP 8.3／8.4 と nightly（失敗しても CI は止めない。R1 の早期検知用）を実行する。7.2 より前のバージョンは対象外なので、「1 世代前」の行列は組まない。
 
@@ -507,6 +632,11 @@ README.md  README.en.md  SPEC.md
   8. パーツの一覧でバッジ（編集済み／ユーザー作成）が表示される
   9. 「編集状態」フィルターの `isAny`／`isNone` が効く（件数ではなくカードの数で確かめる。未編集だけのときは件数が出ないため）
   10. 「すべてのテンプレートパーツ」で絞り込んだ状態が、サイドバーから開いたエリア（フッター）の一覧にも引き継がれる
+- `tests/e2e/hierarchy-screen.spec.ts`（F6）。テンプレート一覧の E2E と同じテンプレートを、共通の `tests/e2e/fixtures/templates.ts` で作る。親子は各行の `data-slug`／`data-parent` 属性で確かめる。次の点を確認する。
+  11. 外観 ＞ テンプレート階層 が開き、論理ツリーのグループと未作成の節（例：`archive-news`）が表示される
+  12. 「フォールバック順」に切り替えると、`taxonomy-genre` が `taxonomy` の下に入る
+  13. 「未作成を隠す」で未作成の節が消え、`taxonomy-genre` が最も近い既存の祖先の下に移る
+  14. 既存テンプレートのタイトルをクリックするとエディターが開く
 - `ntmhl-e2e-fixtures.php` は 1 ファイルだけをマウントしているので、ブランチの切り替えなどでファイルが作り直されるとコンテナから見えなくなる（Stale file handle）。そのときは `npx wp-env stop && npx wp-env start` でマウントし直す。
 
 ### 9.3 手動確認（Local `test-ai`、unitone）
@@ -524,9 +654,9 @@ README.md  README.en.md  SPEC.md
 |---|---|
 | **v1** | F1 編集状態バッジ、F2 編集済みの絞り込み、F3 テンプレート階層ツリー（共有タクソノミーの関連投稿タイプ名を含む）、F4 次点テンプレート。対象は `wp_template` のみ |
 | **v2** | F5 テンプレートパーツへの対応（`wp_template_part` のバッジと絞り込み。「編集済み」ビューは R8 のため追加しない） |
-| **v3** | ツリー専用の独立した管理画面（「外観」の下のサブメニューを想定）。次の 3 点をまとめて扱う。<br>・未作成のテンプレートもツリーの節として表示する（DataViews は存在するレコードしか表示できないため、v1 では祖先のパンくずで代わりに示している）<br>・論理ツリーと実際のフォールバック順のツリーを切り替えて表示する（v1 では F4 で補っている）<br>・サイトエディターのビュー保存状態に左右されない専用の表示にして、R2 を根本的に解消する |
+| **v3** | F6 テンプレート階層画面（外観 ＞ テンプレート階層）。次の 3 点をまとめて扱う。<br>・未作成のテンプレートもツリーの節として表示する（DataViews は存在するレコードしか表示できないため、v1 では祖先のパンくずで代わりに示している）<br>・論理ツリーと実際のフォールバック順のツリーを切り替えて表示する（v1 では F4 で補っている）<br>・サイトエディターのビュー保存状態に左右されない専用の表示にして、R2 を根本的に解消する |
 
-v3 の画面の作り方（`@wordpress/boot` を使った独立ページにするか、エンティティアクション `wp_register_entity_actions()` ＋ `RenderModal` で開くモーダルと併用するか）は、v3 の着手時に決める。
+v3 の画面の作り方は、着手時に WP 7.2 を調べたうえで PHP の管理画面に決めた（Q8）。`@wordpress/boot` は、コアの Font Library などがビルドツール（`@wordpress/build`）で生成した PHP と script module で動いており、プラグインで使うにはビルド工程が必要で、API もまだ固まっていない。エンティティアクション（`wp_register_entity_actions()` ＋ `RenderModal`）は一覧で選んだ項目への操作なので、ツリー全体を見る画面には向かない。
 
 ### 10.2 スコープ外
 
@@ -545,12 +675,12 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 | # | 内容 | 対策 |
 |---|---|---|
 | R1 | WP 7.2 で入ったばかりの API（Entity Fields／ビュー設定）に依存している。今後のバージョンで変わる可能性がある。 | 7.2 の実装（`wp-includes/entity-fields.php`、`view-config.php`、`class-wp-view-config-data.php`）で確認済み。WP のメジャーリリースごとに E2E で回帰確認する。 |
-| R2 | コアはビューの保存状態を全ビュー共通の `default` 1 つで持っている。ほかのビューでレイアウトや並び順を変えると「テンプレート階層」ビューにも引き継がれ、ツリーの順に並ばなくなることがある。 | インデントは並び順と関係なく表示されるので、表示が壊れることはない。グループの順序はグループ用フィールドの `sort` で決まるので崩れない（7.3）。崩れるのはグループの中の順序だけで、そのとき DataViews に出る「ビューをリセット」で元に戻る（M3 で確認済み）。根本的な対策は v3 の独立画面で行う（「10.1 ロードマップ」）。 |
+| R2 | コアはビューの保存状態を全ビュー共通の `default` 1 つで持っている。ほかのビューでレイアウトや並び順を変えると「テンプレート階層」ビューにも引き継がれ、ツリーの順に並ばなくなることがある。 | インデントは並び順と関係なく表示されるので、表示が壊れることはない。グループの順序はグループ用フィールドの `sort` で決まるので崩れない（7.3）。崩れるのはグループの中の順序だけで、そのとき DataViews に出る「ビューをリセット」で元に戻る（M3 で確認済み）。v3 のテンプレート階層画面（F6）は保存状態を使わないので、常にツリーの順に並ぶ。 |
 | R3 | DataViews はページ分割の後にグループ分けを行う。 | `perPage` を 100 にして緩和する。テンプレートが 100 件を超えるとグループがページをまたいで分かれる。 |
 | R4 | `merge()` で追加したビューがサイドバーのどの位置に入るかは、実装時に確認が必要。 | **解消（M2）**：`WP_View_Config_Data::merge_list_by_identity()` は新しい要素を末尾に追加する。追加ビューは作成者別ビューの後ろに並ぶ。並べ替えるには `replace()` が必要になるが、コアの今後の追加を引き継げなくなるので使わない。 |
 | R5 | script module のビルドで、クラシックパッケージ（`wp-element` など）への依存を扱えるか。 | **解消（M2）**：ビルドしない素の ES モジュールにし、`window.wp.*` を描画時に参照する形にした。test-ai の実画面で読み込みと描画を確認済み。 |
 | R6 | 独自の `titleField`（`ntmhl_tree`）にした場合も、行をクリックしてエディターを開けるか。 | **解消（M3）**：テーブルはどの `titleField` でもクリック可能なラッパーで包むので、`ntmhl_tree` の行をクリックするとエディターが開く。実画面で確認済み。 |
-| R7 | 論理ツリーと実際のフォールバック順が違うため、誤解される可能性がある。 | F4（次点テンプレート）と README（「テンプレート階層ツリーの考え方」）で説明する。 |
+| R7 | 論理ツリーと実際のフォールバック順が違うため、誤解される可能性がある。 | F4（次点テンプレート）と README（「テンプレート階層ツリーの考え方」）で説明する。v3 のテンプレート階層画面では、実際のフォールバック順のツリーに切り替えられる（F6-3）。 |
 | R8 | パターン画面（パーツの一覧）は、サイドバーのビューの `view` を使わない。一覧の中身は URL の `categoryId` とパーツの `area` だけで決まる（WP 7.2 の `DataviewsPatterns`、`selectTemplateParts()`）。 | パーツには「編集済み」ビューを追加せず、常に表示されるフィルターで代える（F5）。表示設定は全エリアで共通なので、絞り込みはエリアをまたいで保たれる。コアがビューの絞り込みに対応したら追加を検討する。 |
 
 ---
@@ -566,6 +696,9 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 | Q5 | テンプレートパーツへの対応（F5）を v1 に含めるか | 含めない。v2 で対応する | F5、10.1 |
 | Q6 | 対応バージョンを WP 7.2 以上に限定するか | 7.2 以上 | 0、3 |
 | Q7 | ツリー専用の独立した管理画面を作るか | v3 で作る | 10.1、R2 |
+| Q8 | v3 の画面をどの方式で作るか（2026-12-13） | PHP で描画する通常の管理画面（外観 ＞ テンプレート階層）。`@wordpress/boot` とモーダルは使わない | F6、7.7、10.1 |
+| Q9 | 未作成のテンプレートをどこまで節にするか（2026-12-13） | 標準テンプレート（コアの既定 16 種、投稿タイプ・タクソノミーごとのもの）と既存テンプレートの祖先。個別スラッグは作成済みのものだけ。表示／非表示を切り替えられる | F6、5.6 |
+| Q10 | v1 の「テンプレート階層」ビューを v3 のあとも残すか（2026-12-13） | 残す | F6 |
 
 ---
 
@@ -580,7 +713,9 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 
 | M5 | F5：パーツの REST フィールド、Entity Fields、ビュー設定、テスト、README | 9.1・9.2 のパーツの項目がすべて通る → 0.2.0（v2）をリリース。**完了（2026-12-13）**：Integration 36 件、E2E 10 件。「編集済み」ビューは R8 のため見送り。0.2.0 を [GitHub Releases](https://github.com/AtsushiA/NExT-Template-Hierarchy-Lens/releases/tag/0.2.0) で公開 |
 
-v3（独立画面）のマイルストーンは、着手時に追加する。
+| M6 | F6 のツリー：`NTMHL_Template_Tree`（候補、論理ツリー、フォールバック順、未作成を隠したときの付け替え）、`NTMHL_Site_Context` の拡張、編集状態の判定の共通化 | 9.1 の F6 のツリーの項目がすべて通る。**完了（2026-12-13）**：Unit 74 件、Integration 39 件 |
+| M7 | F6 の画面：メニュー、描画、モードと未作成の切り替え、スタイル、日本語訳 | F6 の 1〜8 が実画面で動く。9.1 の画面の項目が通る。**完了（2026-12-13）**：Integration 47 件。開発環境の実画面（英語・日本語）で確認 |
+| M8 | E2E、README、SPEC | 9.2 の 11〜14 が通る → 0.3.0（v3）をリリース。**実装済み（2026-12-14）**：E2E 14 件。リリース待ち |
 
 ---
 
@@ -598,3 +733,6 @@ v3（独立画面）のマイルストーンは、着手時に追加する。
 | 0.8 | 2026-12-13 | 0.1.0（v1）のリリースに合わせて、ステータスと M4 を完了に更新 |
 | 0.9 | 2026-12-13 | v2（F5）の実装に合わせて更新：パーツの「編集済み」ビューを見送り（R8 を追加）、表示場所と件数表示の制約（F5）、構成・REST・フィールド・ビュー設定（7.1〜7.4）、`ntmhl_template_status` の第 3 引数（7.5）、テスト（9.1・9.2）、M5 を追加 |
 | 0.10 | 2026-12-13 | 0.2.0（v2）のリリースに合わせて、ステータスと M5 を完了に更新 |
+| 0.11 | 2026-12-13 | v3 の仕様を追加：F6 テンプレート階層画面、フォールバック順のツリー（5.5）、未作成の節の範囲（5.6）、画面（6.3）、構成（7.7）、`ntmhl_candidate_templates`（7.5）、テスト（9.1・9.2）、決定事項 Q8〜Q10、M6〜M8 |
+| 0.12 | 2026-12-13 | M6・M7 の実装に合わせて更新：未作成を隠したときの件数（F6-6）、行の形と未作成の `single-*` の名前（7.7） |
+| 0.13 | 2026-12-14 | M8 の実装に合わせて更新：M6・M7 を完了、M8 を実装済みに。E2E のファイル（7.6、9.2） |

@@ -10,8 +10,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Tells where a template comes from and whether it was edited.
  *
- * Pure: it reads only the properties it is given, so it can be tested
- * without WordPress.
+ * {@see self::resolve()} is pure: it reads only the properties it is given.
+ * {@see self::filtered()} adds the `ntmhl_template_status` filter on top.
  */
 final class NTMHL_Status_Resolver {
 
@@ -80,6 +80,38 @@ final class NTMHL_Status_Resolver {
 		}
 
 		return self::USER;
+	}
+
+	/**
+	 * Returns the status of a template or template part, after the
+	 * `ntmhl_template_status` filter. Used by the REST fields and by the
+	 * template hierarchy screen, so both show the same status.
+	 *
+	 * @param array  $template  Template properties: `source`, `origin`,
+	 *                          `has_theme_file`, and others the filter may read.
+	 * @param string $post_type `wp_template` or `wp_template_part`.
+	 * @return string One of the class constants.
+	 */
+	public static function filtered( array $template, $post_type = 'wp_template' ) {
+		$status = self::resolve( $template );
+
+		/**
+		 * Filters the customization status of a template or template part.
+		 *
+		 * @since 0.1.0
+		 * @since 0.2.0 Also applied to template parts, with `$post_type`.
+		 * @since 0.3.0 Also applied on the template hierarchy screen, where
+		 *              `$data` holds the properties of the template.
+		 *
+		 * @param string $status    `theme`, `plugin`, `customized` or `user`.
+		 * @param array  $data      Prepared REST response data of the template,
+		 *                          or its properties (`id`, `slug`, `title`,
+		 *                          `source`, `origin`, `has_theme_file`, `is_custom`).
+		 * @param string $post_type `wp_template` or `wp_template_part`.
+		 */
+		$filtered = apply_filters( 'ntmhl_template_status', $status, $template, $post_type );
+
+		return in_array( $filtered, self::all(), true ) ? $filtered : $status;
 	}
 
 	/**

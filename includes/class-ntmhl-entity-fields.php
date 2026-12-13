@@ -193,13 +193,14 @@ final class NTMHL_Entity_Fields {
 	}
 
 	/**
-	 * Loads the stylesheet of the fields in the Site Editor.
+	 * Loads the stylesheet of the fields in the Site Editor and on the
+	 * template hierarchy screen, which shows the same badges and tree.
 	 *
 	 * @param string $hook_suffix The current admin page.
 	 * @return void
 	 */
 	public static function enqueue_style( $hook_suffix ) {
-		if ( 'site-editor.php' !== $hook_suffix ) {
+		if ( 'site-editor.php' !== $hook_suffix && ! NTMHL_Admin_Page::is_page( $hook_suffix ) ) {
 			return;
 		}
 
@@ -218,7 +219,7 @@ final class NTMHL_Entity_Fields {
 	 * @param string $path Path relative to the plugin directory.
 	 * @return string
 	 */
-	private static function asset_version( $path ) {
+	public static function asset_version( $path ) {
 		if ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG && file_exists( NTMHL_DIR . $path ) ) {
 			return (string) filemtime( NTMHL_DIR . $path );
 		}

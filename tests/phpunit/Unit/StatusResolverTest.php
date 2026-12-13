@@ -7,6 +7,7 @@
 
 namespace NextTemplateHierarchyLens\Tests\Unit;
 
+use Brain\Monkey\Filters;
 use NTMHL_Status_Resolver;
 use Yoast\WPTestUtils\BrainMonkey\TestCase;
 
@@ -114,5 +115,29 @@ final class StatusResolverTest extends TestCase {
 
 		$this->assertSame( array( 'customized', 'user' ), $edited );
 		$this->assertSame( $edited, array_values( array_filter( NTMHL_Status_Resolver::all(), array( 'NTMHL_Status_Resolver', 'is_edited' ) ) ) );
+	}
+
+	/**
+	 * The filtered status passes the template and the post type to the
+	 * `ntmhl_template_status` filter, and keeps only known statuses.
+	 */
+	public function test_filtered() {
+		$template = array(
+			'slug'           => 'header',
+			'source'         => 'theme',
+			'has_theme_file' => true,
+		);
+
+		Filters\expectApplied( 'ntmhl_template_status' )
+			->once()
+			->with( 'theme', $template, 'wp_template_part' )
+			->andReturn( 'user' );
+		$this->assertSame( 'user', NTMHL_Status_Resolver::filtered( $template, 'wp_template_part' ) );
+
+		Filters\expectApplied( 'ntmhl_template_status' )
+			->once()
+			->with( 'theme', $template, 'wp_template' )
+			->andReturn( 'not-a-status' );
+		$this->assertSame( 'theme', NTMHL_Status_Resolver::filtered( $template ) );
 	}
 }

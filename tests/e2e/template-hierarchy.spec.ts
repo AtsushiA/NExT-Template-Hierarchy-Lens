@@ -11,21 +11,12 @@ import {
 	expect,
 	type Admin,
 } from '@wordpress/e2e-test-utils-playwright';
-
-const THEME = 'twentytwentyfive';
-const PLUGIN = 'next-template-hierarchy-lens';
-const FIXTURES_PLUGIN = 'ntmhl-e2e-fixtures';
-
-/** Templates created by the user, as the Site Editor stores them. */
-const USER_TEMPLATES = [
-	[ 'category-news', 'Category: News' ],
-	[ 'taxonomy-genre', 'Genres' ],
-	[ 'taxonomy-genre-new', 'Genre: New products' ],
-	[ 'taxonomy-area', 'Areas' ],
-	[ 'single-news', 'Single item: News' ],
-];
-
-const CONTENT = '<!-- wp:paragraph --><p>E2E</p><!-- /wp:paragraph -->';
+import {
+	THEME,
+	USER_TEMPLATES,
+	setUpTemplates,
+	tearDownTemplates,
+} from './fixtures/templates';
 
 /**
  * Opens a view of the templates list.
@@ -79,33 +70,7 @@ test.describe( 'Template Hierarchy Lens', () => {
 	let previousTheme: string;
 
 	test.beforeAll( async ( { requestUtils } ) => {
-		const [ active ] = await requestUtils.rest( {
-			path: '/wp/v2/themes',
-			params: { status: 'active' },
-		} );
-		previousTheme = active.stylesheet;
-
-		// PHPUnit can reset the tests site: make sure the plugin is active.
-		await requestUtils.activatePlugin( PLUGIN );
-		await requestUtils.activatePlugin( FIXTURES_PLUGIN );
-		await requestUtils.activateTheme( THEME );
-		await requestUtils.deleteAllTemplates( 'wp_template' );
-
-		// A theme template edited in the Site Editor: customized.
-		await requestUtils.rest( {
-			method: 'POST',
-			path: `/wp/v2/templates/${ THEME }//single`,
-			data: { content: CONTENT },
-		} );
-
-		// Templates the theme does not have: created by the user.
-		for ( const [ slug, title ] of USER_TEMPLATES ) {
-			await requestUtils.createTemplate( 'wp_template', {
-				slug,
-				title,
-				content: CONTENT,
-			} );
-		}
+		previousTheme = await setUpTemplates( requestUtils );
 	} );
 
 	test.beforeEach( async ( { requestUtils } ) => {
@@ -114,10 +79,7 @@ test.describe( 'Template Hierarchy Lens', () => {
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
-		await requestUtils.deleteAllTemplates( 'wp_template' );
-		await requestUtils.resetPreferences();
-		await requestUtils.deactivatePlugin( FIXTURES_PLUGIN );
-		await requestUtils.activateTheme( previousTheme );
+		await tearDownTemplates( requestUtils, previousTheme );
 	} );
 
 	test( 'shows a badge on edited templates only (F1)', async ( {
