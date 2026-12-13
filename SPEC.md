@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 文書バージョン | 0.3 |
+| 文書バージョン | 0.7 |
 | 更新日 | 2026-12-13 |
 | ステータス | v1 の仕様が確定（決定内容は「12. 決定事項」）。v2・v3 の範囲は「10. ロードマップ」 |
 | 検証環境 | Local `test-ai`（管理画面 http://test-ai.local/wp-admin/ ／テンプレート一覧 `site-editor.php?p=/template`）／WordPress 7.2／PHP 8.3／テーマ unitone 28.9.4（ブロックテーマ） |
@@ -114,7 +114,7 @@ REST レスポンスのプロパティ `source`／`origin`／`has_theme_file` �
 | 5 | 上記以外の `source = custom` | `user`（ユーザー作成） | **「ユーザー作成」**バッジ | テーマにファイルがなく、ユーザーが新しく作ったもの。削除するとフォールバック先が使われる |
 
 - 判定は PHP 側で行い、フィルター `ntmhl_template_status` で上書きできるようにする（「7.5 フック」）。
-- 検証環境では `home` と `single` が #3（編集済み）、それ以外の 7 件が #1 に当たることを確認済み。
+- 検証環境では `archive`、`home`、`single` が #3（編集済み）、それ以外の 6 件が #1 に当たることを確認済み（M2 時点）。
 
 #### 表示
 
@@ -151,13 +151,16 @@ REST レスポンスのプロパティ `source`／`origin`／`has_theme_file` �
    | `fields` | `['ntmhl_status', 'ntmhl_fallback']` | 編集状態と次点テンプレート |
    | `perPage` | `100` | グループがページをまたいで分かれないようにする |
    | `showMedia` | `false` | プレビュー画像を出さない |
+   | `showDescription` | `false` | コアの説明文（`descriptionField`）を出さない。ツリーの行が崩れるため |
 
 2. **ツリー列（`ntmhl_tree`）の表示**
    - 深さに応じてインデントし（1 階層あたり 1.25em）、深さが 1 以上なら先頭に「└」を付ける。
    - 「テンプレートのタイトル」と「スラッグ（等幅フォント・淡色）」を並べて出す。
    - 祖先のテンプレートが存在しないときは、パンくずの形で淡色表示する。例：`（未作成）archive-news ›`
-   - 行をクリックするとテンプレートエディターが開く（コアの一覧と同じ動き）。
-   - スクリーンリーダー向けに「階層レベル N」という視覚的に隠したテキストを付ける。
+     - 表示するのは「いちばん近い既存の祖先」より後ろの、存在しない祖先だけにする。既存の祖先の行が上にあり、それより前の祖先はその行に表示されているため。
+   - 列の幅が足りないときは、パンくず・「タイトル＋スラッグ」・関連投稿タイプの区切りで折り返す。タイトルとスラッグの間では折り返さない。折り返した行は「└」の後ろに揃える。
+   - 行をクリックするとテンプレートエディターが開く（コアの一覧と同じ動き。M3 で確認済み）。
+   - スクリーンリーダー向けに「階層レベル N」という視覚的に隠したテキストを付ける（N は深さ＋1）。
 3. 論理ツリーの組み立て方は「5. 階層モデル」で定義する。
 4. 検索（タイトルの検索）をしても、グループ見出しと深さの表示はそのまま残す。
 5. **共有タクソノミーの関連投稿タイプ名**（「12. 決定事項」Q3）
@@ -168,9 +171,9 @@ REST レスポンスのプロパティ `source`／`origin`／`has_theme_file` �
 
 ### F4. 次点テンプレート（フォールバック先）の表示【Should】
 
-- 「次点」（`ntmhl_fallback`）というフィールドを追加する。「テンプレート階層」ビューでは表示し、その他のビューでは初期状態で非表示にする。
-- 表示内容：次点テンプレートのスラッグ。例：`taxonomy-genre` なら「次点：archive」
-- ツールチップでフォールバックチェーン全体を、存在するものとしないものを区別して表示する。例：`taxonomy-genre ✓ › taxonomy ✗ › archive ✓ › index ✓`
+- 「次点」（`ntmhl_fallback`）というフィールドを追加する。「テンプレート階層」ビューでは表示し、その他のビューでは初期状態で非表示にする。M3 でツリーと同時に実装した。
+- 表示内容：次点テンプレートのスラッグ（等幅フォント）。列見出しが「次点」なので値はスラッグだけにする。例：`taxonomy-genre` の行に `archive`。次点がない（`index`）場合は何も出さない。
+- ツールチップでフォールバックチェーン全体を、存在するものとしないものを区別して表示する。例：`使われる順（✓ あり、✗ 未作成）：taxonomy-genre ✓ › taxonomy ✗ › archive ✓ › index ✓`
 - 目的：「論理ツリー」と「実際に使われる順」の違いを補うため（「5.1」）。ユーザー作成のテンプレートを削除したときに何が使われるかも、ここで分かる。
 
 ### F5. テンプレートパーツへの対応【v2】
@@ -230,7 +233,7 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
 | 16 | `taxonomy-{tax}-{term}` | `taxonomy-{tax}` | |
 | 17 | 上記以外 | なし（`other` グループの直下） | 例：投稿タイプやタクソノミーが登録されていない `archive-foo`、`single-foo` |
 
-- **スラッグの解析**：投稿タイプ名やタクソノミー名にはハイフンが入ることがある（例：`my-cpt`）。そのため、登録済みの名前と**最長一致**で照合する（例：`single-my-cpt-foo` は、`my-cpt` の個別スラッグ `foo` と解釈する）。これはコアの `get_template_hierarchy()` と同じ結果になる（検証済み）。
+- **スラッグの解析**：投稿タイプ名やタクソノミー名にはハイフンが入ることがある（例：`my-cpt`）。そのため、登録済みの名前と**最長一致**で照合する（例：`single-my-cpt-foo` は、`my-cpt` の個別スラッグ `foo` と解釈する）。コアの `get_template_hierarchy()` は登録順で最初に前方一致した名前を使うので、名前の先頭が重なる投稿タイプ（例：`news` と `news-letter`）があるとコアとは解釈が分かれる。ツリーは最長一致で組み立て、次点（F4）はコアの結果をそのまま使う。
 - **同じ親を持つテンプレートの並び順**：アーカイブ系を先、シングル系を後にする。それ以外はスラッグのアルファベット順。`site` グループは表の記載順（`index` が先頭）。
 - **深さ**：存在しない祖先も数える。例：`archive-news` と `taxonomy-genre` がなくても、`taxonomy-genre-foo` の深さは 2。
 - **並び替え用のキー**：`{グループ順序}|{兄弟順序}:{祖先のスラッグ}|…|{兄弟順序}:{自分のスラッグ}` という文字列を作り、辞書順に並べれば深さ優先の順になるようにする。
@@ -282,7 +285,8 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
   ▸ テンプレート階層            ← F3 で追加
 ```
 
-- 追加したビューの表示位置は、コアのビュー一覧の末尾を基本にする（`merge()` の挙動に依存するため、実装時に確認。「11. リスク」R4）。
+- 追加したビューは、コアのビュー一覧（テンプレート一覧、作成者別）の末尾に並ぶ（R4、M3 で確認済み）。
+- URL：`site-editor.php?p=/template&activeView=ntmhl-customized`、`site-editor.php?p=/template&activeView=ntmhl-tree`
 
 ### 6.2 一覧（テンプレート一覧）
 
@@ -300,17 +304,22 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
  ├ register_rest_field( wp_template, 'ntmhl' )   ※ v2 で wp_template_part にも登録
  │    └ 編集状態とツリーの情報を計算して REST レスポンスに追加する
  ├ add_action( 'wp_entity_fields_api_init' )
- │    └ wp_register_entity_fields( 'next-template-hierarchy-lens', 'postType', 'wp_template', [...], 'next-template-hierarchy-lens/fields' )
+ │    └ wp_register_entity_fields( 'next-template-hierarchy-lens', 'postType', 'wp_template', [...], 'next-template-hierarchy-lens/template-fields' )
  ├ add_filter( 'get_entity_view_config_posttype_wp_template', …, 20 )
  │    └ $data->merge( [ 'view_list' => [ 編集済み, テンプレート階層 ], 'default_view' => … ], 1 )
- ├ wp_register_script_module( 'next-template-hierarchy-lens/fields', … )
+ ├ add_action( 'init' ) → wp_register_script_module( 'next-template-hierarchy-lens/template-fields', assets/js/template-fields.js )
  │    + wp_set_script_module_translations()
- └ admin_enqueue_scripts（site-editor.php の画面だけ）→ バッジとツリーの CSS
+ │    ※ 登録だけでよい。コアが admin_footer で wp-editor の動的依存に加え、import map に載せる
+ └ admin_enqueue_scripts（site-editor.php の画面だけ）→ assets/css/template-fields.css
 
-[JS: script module]
+[JS: script module（assets/js/template-fields.js）]
  └ export default { ntmhl_status, ntmhl_tree, ntmhl_group, ntmhl_fallback }
       各フィールドの getValue / render / sort（JS でしか書けない部分）だけを持つ
 ```
+
+- エディターはフィールドを表示するときにこのモジュールを `import()` し、default export の各フィールドの値を PHP の定義に上書きで合成する（WP 7.2 の `resolveFieldsConfig()`）。
+- `render` には `{ item, field }` が渡る。`field.elements` に PHP で翻訳したラベルが入っているので、バッジの文言はそこから取る。
+- `sort` には 2 つの項目そのものではなく、`getValue` の値が 2 つ渡る（`sort( a, b, direction )`）。グループの並び順はこの制約に合わせて実装した（7.3）。
 
 - 公開 API だけを使う。`unlock()` などの非公開 API や、コアの DOM の書き換えは使わない。
 - 計算（編集状態、ツリー、フォールバック）はすべて PHP で行う。JS は表示だけを担当する。
@@ -342,17 +351,21 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
 
 - `related_post_types`：`taxonomy-*`、`category*`、`tag*` のとき、そのタクソノミーが紐づく投稿タイプ（`is_post_type_viewable()` が true のもの）を入れる。`label` は `labels->name`。並び順は投稿（`post`）を先頭にし、残りはラベル順。画面に表示するのは「共有タクソノミー」グループの節だけ（F3 の 5）。
 - v2 で `wp_template_part` に対応するときは、`status` だけを返す。
-- 「テンプレートが存在するか」の判定には `get_block_templates()` の結果を使う。リクエストごとに 1 回だけ呼び、結果を static 変数にキャッシュする。投稿タイプとタクソノミーの対応表も同じようにキャッシュする。
+- 「テンプレートが存在するか」の判定には `get_block_templates()` の結果を使う。リクエストごとに 1 回だけ呼び、結果を static 変数にキャッシュする。投稿タイプとタクソノミーの対応表も同じようにキャッシュする。テンプレートが保存・削除されたら（`save_post_wp_template`、`deleted_post`）キャッシュを捨てる。
+- 計算に使うのは、レスポンスの `slug`、`source`、`origin`、`has_theme_file`、`is_custom`。`_fields` でこれらが省かれた場合は、レスポンスに必ず含まれる `id` からテンプレートを読み込んで計算する。読み込めない場合、フィールドは `null` になる。
 
 ### 7.3 Entity Fields の定義
 
 | ID | type | PHP 側（宣言） | JS 側（モジュール） |
 |---|---|---|---|
-| `ntmhl_status` | `text` | `label`：編集状態、`elements`：4 種類、`filterBy`：`{ operators: ['isAny','isNone'] }`、`enableSorting`：true | `getValue`：`item.ntmhl.status`、`render`：バッジ |
-| `ntmhl_tree` | `text` | `label`：テンプレート階層、`enableHiding`：false、`filterBy`：false | `getValue`：`item.ntmhl.sort_key`、`render`：インデント＋タイトル＋スラッグ（共有タクソノミーでは＋関連する投稿タイプ名） |
-| `ntmhl_group` | `text` | `label`：グループ、`filterBy`：false | `getValue`：`item.ntmhl.group.label`（グループ見出しにそのまま表示される）、`sort`：`group.sort` で比較 |
-| `ntmhl_fallback` | `text` | `label`：次点、`filterBy`：false | `getValue`：`item.ntmhl.fallback.next`、`render`：スラッグ＋チェーンのツールチップ |
+| `ntmhl_status` | `text` | `label`：編集状態、`elements`：4 種類、`filterBy`：`{ operators: ['isAny','isNone'], isPrimary: true }`（フィルターのチップを常に表示する）、`enableSorting`：true | `getValue`：`item.ntmhl.status`、`render`：バッジ（ツールチップに最終更新日時）、`sort`：`theme → plugin → customized → user` の順 |
+| `ntmhl_tree` | `text` | `label`：テンプレート階層、`enableHiding`：false、`filterBy`：false、`enableGlobalSearch`：false、`enableSorting`：true | `getValue`：`item.ntmhl.sort_key`、`render`：インデント＋タイトル＋スラッグ（共有タクソノミーでは＋関連する投稿タイプ名）、`sort`：コードポイント順（PHP の `strcmp()` と同じ。`localeCompare()` は区切り文字を無視するので使わない） |
+| `ntmhl_group` | `text` | `label`：グループ、`enableHiding`：false、`filterBy`：false、`enableGlobalSearch`：false、`enableSorting`：true（グループ分けの並べ替えに必要） | `getValue`：`item.ntmhl.group.label`（グループ見出しにそのまま表示される）、`sort`：`group.order`、同じ順序なら `group.sort` で比較 |
+| `ntmhl_fallback` | `text` | `label`：次点、`description`：あり、`filterBy`：false、`enableGlobalSearch`：false | `getValue`：`item.ntmhl.fallback.next`、`render`：スラッグ＋チェーンのツールチップ |
 
+- 4 つとも REST フィールド `ntmhl` から計算した値なので、`readOnly`：true にする。
+- `enableHiding`：false のフィールドは「表示オプション」の一覧に出ない。`ntmhl_tree` と `ntmhl_group` はビューのタイトルと見出しにだけ使うので、ほかのビューの列には追加できないようにする。
+- **グループの並び順**：DataViews はグループ分けのとき、グループ用フィールドの `sort` で先に並べ、同じグループの中を `view.sort` で並べる。`sort` には見出しの文字列しか渡らないので、モジュール内に「見出し → グループ情報」の対応表を持ち、`getValue` が呼ばれるたびに記録する（DataViews は比較の直前に両方の項目の `getValue` を呼ぶ）。こうすると、ユーザーが並び順を変えてもグループの順序は崩れない。
 - origin（登録者）は `next-template-hierarchy-lens` にする。
 - フィールド ID は Entity Fields レジストリの中でほかのプラグインと衝突しないよう、必ず `ntmhl_` で始める。
 
@@ -386,6 +399,9 @@ add_filter( 'get_entity_view_config_posttype_wp_template', function ( $data ) {
 ```
 
 - `default_view.fields` に `ntmhl_status` を追加するときも、コアの値を消さないように `merge()` を使う。
+- 実装では、2 つのビューの中身を `NTMHL_View_Config::customized_view()`／`tree_view()` が返す。「編集済み」のフィルターの値は `NTMHL_Status_Resolver::edited()`。
+- コアはビューの `view` を次の順に重ねて、最終的なビューを作る：`default_view` → `default_layouts[レイアウト]` → `view_list` の `view` → ユーザーが変更した内容（全ビュー共通、R2）。ロックしたフィルターは最後にもう一度適用されるので、ユーザーの変更で外れることはない。
+- `view_list` の `view` で値を `null` にしても、コアの `default_view` の値は消えない（`null` は「このパッチのキーを消す」意味になる）。説明文を消すには `descriptionField` ではなく `showDescription: false` を使う。
 
 ### 7.5 開発者向けのフック
 
@@ -393,8 +409,8 @@ add_filter( 'get_entity_view_config_posttype_wp_template', function ( $data ) {
 |---|---|---|---|
 | `ntmhl_template_status` | filter | `string $status, array $template_data` | 編集状態の判定を上書きする |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | タクソノミーを配置する投稿タイプを決める（共有タクソノミー向け） |
-| `ntmhl_template_node` | filter | `array $node, string $slug, array $template_data` | グループ・親・並び順を個別に上書きする |
-| `ntmhl_enabled_views` | filter | `string[] $views`（初期値：`['ntmhl-customized','ntmhl-tree']`） | 追加するサイドバービューを減らす |
+| `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom`<br>`$placement`：`group`、`parent`、`weight`（兄弟間の順序）、`taxonomy` | グループ・親・並び順を個別に上書きする。祖先の計算にも適用されるので、親を変えると子孫の深さと順序も変わる。型が合わない値は元の値に戻す |
+| `ntmhl_enabled_views` | filter | `string[] $views`（初期値：`['ntmhl-customized','ntmhl-tree']`） | 追加するサイドバービューを減らす。知らないスラッグは無視し、並び順は常に「編集済み → テンプレート階層」。配列以外を返したときは両方を追加する。`default_view` への `ntmhl_status` の追加は止めない |
 
 ### 7.6 ファイル構成
 
@@ -403,20 +419,31 @@ next-template-hierarchy-lens.php     … プラグインヘッダー、バージ
 includes/
   class-ntmhl-plugin.php             … フックの登録
   class-ntmhl-status-resolver.php    … 編集状態の判定（F1）
+  class-ntmhl-site-context.php       … 投稿タイプ・タクソノミー・既存テンプレートの情報（テストでは配列で差し替える）
   class-ntmhl-hierarchy-builder.php  … 論理ツリーとフォールバックの計算（5 章）
   class-ntmhl-rest.php               … REST フィールド `ntmhl`
   class-ntmhl-entity-fields.php      … Entity Fields の登録
   class-ntmhl-view-config.php        … ビュー設定のパッチ
-src/fields/index.js                  … script module（各フィールドの getValue / render / sort）
-src/fields/style.scss                … バッジとツリーのスタイル
-build/                               … ビルド結果
-languages/                           … ja の .po / .mo / JS 用 JSON
-tests/phpunit/  tests/e2e/
-readme.txt  README.md  SPEC.md
+assets/js/template-fields.js         … script module（各フィールドの getValue / render / sort）。ビルドしない素の ES モジュール
+assets/css/template-fields.css       … バッジとツリーのスタイル
+languages/                           … .pot、ja の .po / .mo、script module 用の JSON（md5 はモジュールのパス）
+tests/phpunit/                       … Unit（Brain Monkey）と Integration（wp-env の tests-cli）
+tests/e2e/plugins/ntmhl-e2e-fixtures.php … E2E・手動確認用の投稿タイプとタクソノミー（9.2）。wp-env の両環境に配置し、初期状態は無効
+tests/e2e/fixtures/create-templates.php  … 「5.4」の例のテンプレートを作る WP-CLI スクリプト（wp eval-file）
+tests/e2e/global-setup.ts            … tests 環境に HTTP でログインし、ブラウザ用のセッションを保存する
+tests/e2e/template-hierarchy.spec.ts … E2E（9.2）
+playwright.config.ts                 … tests 環境の URL：WP_BASE_URL → .wp-env.override.json の testsPort → 8889
+.github/workflows/ci.yml             … phpcs、PHPUnit、Plugin Check、E2E
+.github/workflows/release.yml        … タグ（x.y.z）で zip を作り、GitHub Release に添付
+README.md  README.en.md  SPEC.md
 ```
 
-- 開発基盤はほかの NExT プラグインと揃える：`@wordpress/scripts`、`@wordpress/env`、phpcs（WordPress Coding Standards）、PHPUnit、Playwright、husky + lint-staged。
-- script module からは、コアの `core-fields` と同じように `window.wp.element` などのクラシックスクリプトのグローバルを参照する。`wp-scripts` のモジュールビルドでクラシックパッケージを外部依存として扱えない場合は、esbuild などで個別に外部指定する（「11. リスク」R5）。
+- 配布は GitHub Releases で行い、WordPress.org には公開しない。そのため `readme.txt` は作らず、ほかの NExT プラグインと同じく `README.md`（日本語）と `README.en.md`（英語）を置く。
+- 配布用 zip は `.distignore` に書いたファイルを除いたもの。実行時の Composer／npm の依存もビルド工程もないので、zip の中身は PHP・JS・CSS・翻訳ファイルだけになる。
+
+- 開発基盤はほかの NExT プラグインと揃える：`@wordpress/env`、phpcs（WordPress Coding Standards）、PHPUnit、Playwright、husky + lint-staged。
+- script module はビルドせず、素の ES モジュールとして書く。JSX は使わず `window.wp.element.createElement` で描画し、`window.wp.*` は描画時に参照する（エディターが読み込み済みのため）。ビルド工程がないので R5 は発生しない。
+- JS の翻訳文字列は `wp i18n make-pot` が拾えるよう、`__( '…', 'next-template-hierarchy-lens' )` の形（ドメインは文字列リテラル）で書く。
 
 ---
 
@@ -446,21 +473,29 @@ readme.txt  README.md  SPEC.md
   - 存在しない祖先（深さとパンくず）
   - 並び替え用のキーの順序が「5.4」の表示例と一致すること
 - フォールバック：検証環境で確認した `get_template_hierarchy()` の結果（例：`single-my-cpt-foo > single-my-cpt > single > singular > index`）と、次点テンプレートが一致すること。
+- Integration テストは wp-env の tests 環境で、テーブル接頭辞 `wptests_` を指定して実行する（`npm run test:php:integration`）。wp-env はサイトも PHPUnit も接頭辞 `wp_` を使うので、指定しないと PHPUnit の初期化で E2E 用のサイト（プラグインの有効化、テーマ）が消える。
+- CI では `bin/install-wp-tests.sh` と MySQL サービスで、WordPress latest × PHP 8.3／8.4 と nightly（失敗しても CI は止めない。R1 の早期検知用）を実行する。7.2 より前のバージョンは対象外なので、「1 世代前」の行列は組まない。
 
 ### 9.2 E2E（Playwright／wp-env、テーマは Twenty Twenty-Five）
 
-- テスト用の mu-plugin で、`news`（アーカイブあり）、`genre`（news 専用）、`area`（news と post に紐づく）、`my-cpt`、`no-archive`（アーカイブなし）を登録する。
+- `tests/e2e/template-hierarchy.spec.ts`。開始時にプラグインとテスト用プラグインを有効化し、テーマを Twenty Twenty-Five に切り替え、`single` を編集済みに、「5.4」の 5 件をユーザー作成として REST で作る。終了時にテンプレートを消し、テーマを元に戻す。各テストの前にユーザーの表示設定（preferences）をリセットする。
+- ログインは `RequestUtils.setupRest()`（HTTP でログインしてセッションを保存）で行う。ログイン画面への入力は WP 7.2 で安定しなかったため使わない。
+
+- テスト用のプラグイン `tests/e2e/plugins/ntmhl-e2e-fixtures.php` で、`news`（アーカイブあり）、`genre`（news 専用）、`event`・`product`・`shop`（アーカイブなし）、`area`（post・news・event・product・shop の 5 つに紐づく）を登録する。
+  - `.wp-env.json` の `mappings` で両環境の `wp-content/plugins/` に置き、E2E の中で有効化する（mu-plugin にすると PHPUnit の Integration テストにも読み込まれてしまうため）。
+  - 開発環境（8898）で目視確認するときは、`wp plugin activate ntmhl-e2e-fixtures` のあとに `tests/e2e/fixtures/create-templates.php` を `wp eval-file` で実行する。
 - REST でテンプレートを編集・作成してから、次の点を確認する。
   1. バッジ（編集済み／ユーザー作成）が表示される
   2. 「編集済み」ビューに対象のテンプレートだけが出る
   3. フィルターの `isAny`／`isNone` が効く
   4. 「テンプレート階層」ビューのグループ・順序・インデントが正しい
-  5. 「共有タクソノミー」グループの `taxonomy-area` に「関連：投稿・ニュース」と表示される
+  5. 「共有タクソノミー」グループの `taxonomy-area` に、関連投稿タイプが 3 つと「ほか 2 件」が表示される
   6. 行をクリックするとエディターが開く
+  7. ほかのビューで並び順を変えても、グループの順序が崩れない（R2）
 
 ### 9.3 手動確認（Local `test-ai`、unitone）
 
-- 「編集済み」ビューに `home` と `single` の 2 件だけが出ること。
+- 「編集済み」ビューに `archive`、`home`、`single` の 3 件だけが出ること（M2 時点の編集状況）。
 - 「テンプレート階層」ビューで `template-page-blank` と `template-page-header-footer` が「カスタムテンプレート」グループに入ること。
 
 ---
@@ -493,12 +528,12 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 | # | 内容 | 対策 |
 |---|---|---|
 | R1 | WP 7.2 で入ったばかりの API（Entity Fields／ビュー設定）に依存している。今後のバージョンで変わる可能性がある。 | 7.2 の実装（`wp-includes/entity-fields.php`、`view-config.php`、`class-wp-view-config-data.php`）で確認済み。WP のメジャーリリースごとに E2E で回帰確認する。 |
-| R2 | コアはビューの保存状態を全ビュー共通の `default` 1 つで持っている。ほかのビューでレイアウトや並び順を変えると「テンプレート階層」ビューにも引き継がれ、ツリーの順に並ばなくなることがある。 | インデントは並び順と関係なく表示されるので、表示が壊れることはない。コアの「ビューをリセット」で元に戻る。根本的な対策は v3 の独立画面で行う（「10.1 ロードマップ」）。 |
+| R2 | コアはビューの保存状態を全ビュー共通の `default` 1 つで持っている。ほかのビューでレイアウトや並び順を変えると「テンプレート階層」ビューにも引き継がれ、ツリーの順に並ばなくなることがある。 | インデントは並び順と関係なく表示されるので、表示が壊れることはない。グループの順序はグループ用フィールドの `sort` で決まるので崩れない（7.3）。崩れるのはグループの中の順序だけで、そのとき DataViews に出る「ビューをリセット」で元に戻る（M3 で確認済み）。根本的な対策は v3 の独立画面で行う（「10.1 ロードマップ」）。 |
 | R3 | DataViews はページ分割の後にグループ分けを行う。 | `perPage` を 100 にして緩和する。テンプレートが 100 件を超えるとグループがページをまたいで分かれる。 |
-| R4 | `merge()` で追加したビューがサイドバーのどの位置に入るかは、実装時に確認が必要。 | 末尾に入る前提で設計する。並べ替えるには `replace()` が必要になるが、コアの今後の追加を引き継げなくなるので使わない。 |
-| R5 | script module のビルドで、クラシックパッケージ（`wp-element` など）への依存を扱えるか。 | コアの `core-fields` の asset には `dependencies` と `module_dependencies` の両方がある。これに倣い、だめならビルド設定で個別に外部指定する。 |
-| R6 | 独自の `titleField`（`ntmhl_tree`）にした場合も、行をクリックしてエディターを開けるか。 | 実装の最初に確認する。開けない場合は、`titleField` をコアの `title` のままにして、ツリー列を先頭の列として表示する。 |
-| R7 | 論理ツリーと実際のフォールバック順が違うため、誤解される可能性がある。 | F4（次点テンプレート）と readme で説明する。 |
+| R4 | `merge()` で追加したビューがサイドバーのどの位置に入るかは、実装時に確認が必要。 | **解消（M2）**：`WP_View_Config_Data::merge_list_by_identity()` は新しい要素を末尾に追加する。追加ビューは作成者別ビューの後ろに並ぶ。並べ替えるには `replace()` が必要になるが、コアの今後の追加を引き継げなくなるので使わない。 |
+| R5 | script module のビルドで、クラシックパッケージ（`wp-element` など）への依存を扱えるか。 | **解消（M2）**：ビルドしない素の ES モジュールにし、`window.wp.*` を描画時に参照する形にした。test-ai の実画面で読み込みと描画を確認済み。 |
+| R6 | 独自の `titleField`（`ntmhl_tree`）にした場合も、行をクリックしてエディターを開けるか。 | **解消（M3）**：テーブルはどの `titleField` でもクリック可能なラッパーで包むので、`ntmhl_tree` の行をクリックするとエディターが開く。実画面で確認済み。 |
+| R7 | 論理ツリーと実際のフォールバック順が違うため、誤解される可能性がある。 | F4（次点テンプレート）と README（「テンプレート階層ツリーの考え方」）で説明する。 |
 
 ---
 
@@ -521,9 +556,9 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 | # | 内容 | 完了の条件 |
 |---|---|---|
 | M1 | 編集状態の判定、ツリーの計算、REST フィールド | 9.1 の PHPUnit がすべて通る |
-| M2 | Entity Fields と script module（バッジ、フィルター） | F1・F2 のフィルターが動く。R5・R6 の確認が済む |
-| M3 | ビュー設定（「編集済み」と「テンプレート階層」）、ツリーの描画 | F2 のビューと F3 が動く |
-| M4 | F4、i18n、E2E、readme | 9.2・9.3 がすべて通る → 0.1.0（v1）をリリース |
+| M2 | Entity Fields と script module（バッジ、フィルター） | F1・F2 のフィルターが動く。R5 の確認が済む。**完了（2026-12-13）**：日本語訳も前倒しで同梱。R6 は `ntmhl_tree` が必要なので M3 で確認する |
+| M3 | ビュー設定（「編集済み」と「テンプレート階層」）、ツリーの描画 | F2 のビューと F3 が動く。**完了（2026-12-13）**：F4（次点）も前倒しで実装。R6 解消、R2 の挙動を確認 |
+| M4 | E2E、CI（GitHub Actions）、README | 9.2・9.3 がすべて通る → 0.1.0（v1）をリリース。**実装完了（2026-12-13）**：E2E 7 件、Plugin Check（エラーなし）、`ntmhl_enabled_views` の実装漏れを追加。main へのマージとタグ付けが残り |
 
 v2（F5）と v3（独立画面）のマイルストーンは、それぞれの着手時に追加する。
 
@@ -536,3 +571,7 @@ v2（F5）と v3（独立画面）のマイルストーンは、それぞれの�
 | 0.1 | — | 原案（基本情報と要求の箇条書き） |
 | 0.2 | 2026-12-13 | WP 7.2 の実装を調べたうえで仕様を具体化。判定ルール、階層モデル、技術設計、テスト計画、リスク、未決事項を追加 |
 | 0.3 | 2026-12-13 | 未決事項 Q1〜Q7 を確定。共有タクソノミーに関連投稿タイプ名の表示を追加（F3 の 5、`related_post_types`）。テンプレートパーツ対応を v2 に、独立管理画面を v3 に移し、ロードマップ（10.1）を新設 |
+| 0.4 | 2026-12-13 | M1 の実装に合わせて更新：スラッグ解析でコアと解釈が分かれる場合の扱い（5.3）、`_fields` 指定時とキャッシュ破棄の扱い（7.2）、`ntmhl_template_node` の引数（7.5）、`class-ntmhl-site-context.php` の追加（7.6） |
+| 0.5 | 2026-12-13 | M2 の実装に合わせて更新：script module をビルドなしの ES モジュールに変更（7.1・7.6、R5 解消）、`ntmhl_status` を主要フィルターに（7.3）、R4 解消、`render`・`sort` の引数の制約を追記（7.1） |
+| 0.6 | 2026-12-13 | M3 の実装に合わせて更新：ツリーの折り返しとパンくずの表示範囲（F3 の 2）、`showDescription`（F3 の 1）、F4 の表示（スラッグのみ、ツールチップの文言）、フィールドの `readOnly`・`enableHiding` とグループの並び順の仕組み（7.3）、ビューの重ね方（7.4）、E2E 用の fixture（7.6・9.2）。R6 解消、R2 を確認済みの挙動で更新。M4 から F4 を外した |
+| 0.7 | 2026-12-13 | M4 の実装に合わせて更新：`ntmhl_enabled_views` の挙動（7.5）、E2E・CI・リリースのファイルと配布方針（GitHub Releases、README.md／README.en.md、7.6）、Integration テストのテーブル接頭辞と CI の行列（9.1）、E2E の手順（9.2） |

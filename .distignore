@@ -1,0 +1,49 @@
+# Dev config
+.claude
+.distignore
+.editorconfig
+.gitignore
+.wp-env.json
+.wp-env.override.json
+SPEC.md
+README.md
+README.en.md
+
+# Node
+node_modules
+package.json
+package-lock.json
+src
+
+# Composer (dev only — no production PHP dependencies)
+vendor
+composer.json
+composer.lock
+
+# PHP dev tools
+phpcs.xml.dist
+phpunit.xml.dist
+
+# Tests & CI
+tests
+bin
+.github
+.husky
+playwright.config.ts
+
+# E2E request utils
+artifacts
+
+# wp-env / debug
+debug.log
+db.sql
+
+# Test cache / reports
+.phpunit.result.cache
+test-results
+playwright-report
+blob-report
+
+# Git / release
+.git
+*.zip
