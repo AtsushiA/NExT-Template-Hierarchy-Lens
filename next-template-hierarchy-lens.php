@@ -26,6 +26,7 @@ define( 'NTMHL_URL', plugin_dir_url( __FILE__ ) );
 require_once NTMHL_DIR . 'includes/class-ntmhl-status-resolver.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-site-context.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-hierarchy-builder.php';
+require_once NTMHL_DIR . 'includes/class-ntmhl-template-tree.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-rest.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-entity-fields.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-view-config.php';

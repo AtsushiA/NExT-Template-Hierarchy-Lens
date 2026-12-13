@@ -31,11 +31,18 @@ final class NTMHL_Site_Context {
 	private $taxonomies;
 
 	/**
-	 * Existing `wp_template` slugs, mapped to their titles.
+	 * Existing `wp_template` templates, keyed by slug.
+	 *
+	 * @var array<string, array{title: string, id: string, is_custom: bool, source: string, origin: string, has_theme_file: bool}>
+	 */
+	private $templates;
+
+	/**
+	 * Titles of the default template types of WordPress, keyed by slug.
 	 *
 	 * @var array<string, string>
 	 */
-	private $templates;
+	private $default_titles;
 
 	/**
 	 * Returns the fallback chain of a slug, like get_template_hierarchy().
@@ -47,16 +54,44 @@ final class NTMHL_Site_Context {
 	/**
 	 * Constructor.
 	 *
-	 * @param array    $post_types Viewable post types, `name => [ 'label' => string, 'has_archive' => bool ]`.
-	 * @param array    $taxonomies Viewable taxonomies, `name => [ 'label' => string, 'object_types' => string[] ]`.
-	 * @param array    $templates  Existing template slugs, `slug => title`.
-	 * @param callable $hierarchy  `function ( string $slug, bool $is_custom ): string[]`.
+	 * @param array    $post_types     Viewable post types, `name => [ 'label' => string, 'has_archive' => bool ]`.
+	 * @param array    $taxonomies     Viewable taxonomies, `name => [ 'label' => string, 'object_types' => string[] ]`.
+	 * @param array    $templates      Existing templates, `slug => title` or `slug => [ 'title', 'id', 'is_custom',
+	 *                                 'source', 'origin', 'has_theme_file' ]`.
+	 * @param callable $hierarchy      `function ( string $slug, bool $is_custom ): string[]`.
+	 * @param array    $default_titles Titles of the default template types, `slug => title`.
 	 */
-	public function __construct( array $post_types, array $taxonomies, array $templates, callable $hierarchy ) {
-		$this->post_types = $post_types;
-		$this->taxonomies = $taxonomies;
-		$this->templates  = $templates;
-		$this->hierarchy  = $hierarchy;
+	public function __construct( array $post_types, array $taxonomies, array $templates, callable $hierarchy, array $default_titles = array() ) {
+		$this->post_types     = $post_types;
+		$this->taxonomies     = $taxonomies;
+		$this->hierarchy      = $hierarchy;
+		$this->default_titles = array_map( 'strval', $default_titles );
+
+		$this->templates = array();
+		foreach ( $templates as $slug => $template ) {
+			$this->templates[ (string) $slug ] = self::template_record( $template );
+		}
+	}
+
+	/**
+	 * Normalizes the description of an existing template.
+	 *
+	 * @param string|array $template A title, or the properties of the template.
+	 * @return array{title: string, id: string, is_custom: bool, source: string, origin: string, has_theme_file: bool}
+	 */
+	private static function template_record( $template ) {
+		if ( ! is_array( $template ) ) {
+			$template = array( 'title' => $template );
+		}
+
+		return array(
+			'title'          => isset( $template['title'] ) ? (string) $template['title'] : '',
+			'id'             => isset( $template['id'] ) ? (string) $template['id'] : '',
+			'is_custom'      => ! empty( $template['is_custom'] ),
+			'source'         => isset( $template['source'] ) ? (string) $template['source'] : 'theme',
+			'origin'         => isset( $template['origin'] ) ? (string) $template['origin'] : '',
+			'has_theme_file' => ! empty( $template['has_theme_file'] ),
+		);
 	}
 
 	/**
@@ -89,7 +124,21 @@ final class NTMHL_Site_Context {
 
 		$templates = array();
 		foreach ( get_block_templates( array(), 'wp_template' ) as $template ) {
-			$templates[ $template->slug ] = (string) $template->title;
+			$templates[ $template->slug ] = array(
+				'title'          => (string) $template->title,
+				'id'             => (string) $template->id,
+				'is_custom'      => ! empty( $template->is_custom ),
+				'source'         => (string) $template->source,
+				'origin'         => (string) $template->origin,
+				'has_theme_file' => ! empty( $template->has_theme_file ),
+			);
+		}
+
+		$default_titles = array();
+		foreach ( get_default_block_template_types() as $slug => $type ) {
+			if ( isset( $type['title'] ) ) {
+				$default_titles[ $slug ] = (string) $type['title'];
+			}
 		}
 
 		return new self(
@@ -98,7 +147,8 @@ final class NTMHL_Site_Context {
 			$templates,
 			static function ( $slug, $is_custom ) {
 				return get_template_hierarchy( $slug, $is_custom );
-			}
+			},
+			$default_titles
 		);
 	}
 
@@ -157,7 +207,37 @@ final class NTMHL_Site_Context {
 	 * @return string
 	 */
 	public function template_title( $slug ) {
-		return isset( $this->templates[ $slug ] ) ? $this->templates[ $slug ] : '';
+		return isset( $this->templates[ $slug ] ) ? $this->templates[ $slug ]['title'] : '';
+	}
+
+	/**
+	 * Returns the existing templates, keyed by slug.
+	 *
+	 * @return array<string, array{title: string, id: string, is_custom: bool, source: string, origin: string, has_theme_file: bool}>
+	 */
+	public function templates() {
+		return $this->templates;
+	}
+
+	/**
+	 * Returns an existing template, or null.
+	 *
+	 * @param string $slug Template slug.
+	 * @return array{title: string, id: string, is_custom: bool, source: string, origin: string, has_theme_file: bool}|null
+	 */
+	public function template( $slug ) {
+		return isset( $this->templates[ $slug ] ) ? $this->templates[ $slug ] : null;
+	}
+
+	/**
+	 * Returns the title WordPress gives a default template type, or an
+	 * empty string.
+	 *
+	 * @param string $slug Template slug.
+	 * @return string
+	 */
+	public function default_title( $slug ) {
+		return isset( $this->default_titles[ $slug ] ) ? $this->default_titles[ $slug ] : '';
 	}
 
 	/**

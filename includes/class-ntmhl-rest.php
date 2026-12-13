@@ -76,7 +76,7 @@ final class NTMHL_REST {
 			return null;
 		}
 
-		return array( 'status' => self::status( $data, 'wp_template' ) ) + self::builder()->build( $data );
+		return array( 'status' => NTMHL_Status_Resolver::filtered( $data, 'wp_template' ) ) + self::builder()->build( $data );
 	}
 
 	/**
@@ -92,35 +92,7 @@ final class NTMHL_REST {
 			return null;
 		}
 
-		return array( 'status' => self::status( $data, 'wp_template_part' ) );
-	}
-
-	/**
-	 * Returns the customization status of a template or template part.
-	 *
-	 * @param array  $data      Properties of the template.
-	 * @param string $post_type `wp_template` or `wp_template_part`.
-	 * @return string
-	 */
-	private static function status( array $data, $post_type ) {
-		$status = NTMHL_Status_Resolver::resolve( $data );
-
-		/**
-		 * Filters the customization status of a template or template part.
-		 *
-		 * @since 0.1.0
-		 * @since 0.2.0 Also applied to template parts, with `$post_type`.
-		 *
-		 * @param string $status    `theme`, `plugin`, `customized` or `user`.
-		 * @param array  $data      Prepared response data of the template.
-		 * @param string $post_type `wp_template` or `wp_template_part`.
-		 */
-		$filtered = apply_filters( 'ntmhl_template_status', $status, $data, $post_type );
-		if ( in_array( $filtered, NTMHL_Status_Resolver::all(), true ) ) {
-			return $filtered;
-		}
-
-		return $status;
+		return array( 'status' => NTMHL_Status_Resolver::filtered( $data, 'wp_template_part' ) );
 	}
 
 	/**
