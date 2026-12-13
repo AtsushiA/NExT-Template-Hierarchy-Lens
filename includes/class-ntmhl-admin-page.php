@@ -339,9 +339,10 @@ final class NTMHL_Admin_Page {
 	 */
 	private static function render_row( array $row ) {
 		printf(
-			'<tr class="%1$s" data-slug="%2$s"><td class="column-template">',
+			'<tr class="%1$s" data-slug="%2$s" data-parent="%3$s"><td class="column-template">',
 			esc_attr( $row['exists'] ? 'ntmhl-hierarchy__row' : 'ntmhl-hierarchy__row is-missing' ),
-			esc_attr( $row['slug'] )
+			esc_attr( $row['slug'] ),
+			esc_attr( (string) $row['parent'] )
 		);
 		self::render_node( $row );
 		echo '</td><td class="column-status">';

@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       NExT Template Hierarchy Lens
  * Plugin URI:        https://github.com/AtsushiA/NExT-Template-Hierarchy-Lens
- * Description:       Visualize the template hierarchy in the Site Editor as a tree, with badges and a filter for customized templates and template parts.
- * Version:           0.2.0
+ * Description:       Visualize the template hierarchy as a tree, in the Site Editor and on its own screen, with badges and a filter for customized templates and template parts.
+ * Version:           0.3.0
  * Requires at least: 7.2
  * Requires PHP:      7.4
  * Author:            NExT-Season
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NTMHL_VERSION', '0.2.0' );
+define( 'NTMHL_VERSION', '0.3.0' );
 define( 'NTMHL_FILE', __FILE__ );
 define( 'NTMHL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'NTMHL_URL', plugin_dir_url( __FILE__ ) );

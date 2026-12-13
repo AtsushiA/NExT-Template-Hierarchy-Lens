@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-13T14:46:33+00:00\n"
-"Project-Id-Version: NExT Template Hierarchy Lens 0.2.0\n"
+"POT-Creation-Date: 2026-12-13T23:36:05+00:00\n"
+"Project-Id-Version: NExT Template Hierarchy Lens 0.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/NExT-template-hierarchy-lens\n"
 "X-Domain: next-template-hierarchy-lens\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -26,7 +26,7 @@ msgstr ""
 
 #. Description of the plugin
 #: next-template-hierarchy-lens.php:5
-msgid "Visualize the template hierarchy in the Site Editor as a tree, with badges and a filter for customized templates and template parts."
+msgid "Visualize the template hierarchy as a tree, in the Site Editor and on its own screen, with badges and a filter for customized templates and template parts."
 msgstr ""
 
 #. Author of the plugin
@@ -109,24 +109,24 @@ msgid "No templates found."
 msgstr ""
 
 #. translators: %d: Level in the template hierarchy, 1 for the top.
-#: includes/class-ntmhl-admin-page.php:370
+#: includes/class-ntmhl-admin-page.php:371
 #: assets/js/template-fields.js:265
 #, js-format,php-format
 msgid "Hierarchy level %d"
 msgstr ""
 
-#: includes/class-ntmhl-admin-page.php:388
+#: includes/class-ntmhl-admin-page.php:389
 msgid "Not created"
 msgstr ""
 
 #. translators: Separator of a list of post types, e.g. "Posts, News".
-#: includes/class-ntmhl-admin-page.php:429
+#: includes/class-ntmhl-admin-page.php:430
 #: assets/js/template-fields.js:194
 msgid ", "
 msgstr ""
 
 #. translators: 1: Post types, e.g. "Posts, News, Events". 2: Number of other post types.
-#: includes/class-ntmhl-admin-page.php:437
+#: includes/class-ntmhl-admin-page.php:438
 #: assets/js/template-fields.js:203
 #, js-format,php-format
 msgid "%1$s and %2$d more"
@@ -135,14 +135,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: Post types a taxonomy belongs to, e.g. "Posts, News".
-#: includes/class-ntmhl-admin-page.php:449
+#: includes/class-ntmhl-admin-page.php:450
 #: assets/js/template-fields.js:222
 #, js-format,php-format
 msgid "Related: %s"
 msgstr ""
 
 #. translators: %s: Templates in the order WordPress looks for them, e.g. "taxonomy-genre ✓ › taxonomy ✗ › archive ✓".
-#: includes/class-ntmhl-admin-page.php:500
+#: includes/class-ntmhl-admin-page.php:501
 #: assets/js/template-fields.js:360
 #, js-format,php-format
 msgid "Order of use (✓ exists, ✗ not created): %s"

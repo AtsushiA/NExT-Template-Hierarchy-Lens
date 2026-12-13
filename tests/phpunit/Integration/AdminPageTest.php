@@ -177,7 +177,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 		// Groups as row headings, missing templates marked.
 		$this->assertStringContainsString( '<th scope="rowgroup" colspan="3">Site-wide</th>', $html );
 		$this->assertStringContainsString( '<th scope="rowgroup" colspan="3">News (news)</th>', $html );
-		$this->assertMatchesRegularExpression( '#<tr class="ntmhl-hierarchy__row is-missing" data-slug="archive-news">.*?Archive: News.*?Not created#', $html );
+		$this->assertMatchesRegularExpression( '#<tr class="ntmhl-hierarchy__row is-missing" data-slug="archive-news" data-parent="">.*?Archive: News.*?Not created#', $html );
 
 		// Existing templates open in the Site Editor.
 		$this->assertStringContainsString( 'href="' . esc_url( admin_url( 'site-editor.php?p=%2Fwp_template%2Ftwentytwentyfive%2F%2Findex&canvas=edit' ) ) . '">Index</a>', $html );
@@ -210,7 +210,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '#<p class="ntmhl-hierarchy__count">\d+ templates</p>#', $html );
 
 		// `single` falls back to `index`, shown with the chain.
-		$this->assertMatchesRegularExpression( '#data-slug="single">.*?<code class="ntmhl-fallback" title="Order of use \(✓ exists, ✗ not created\): single ✓ › singular ✗ › index ✓">index</code>#', $html );
+		$this->assertMatchesRegularExpression( '#data-slug="single" data-parent="index">.*?<code class="ntmhl-fallback" title="Order of use \(✓ exists, ✗ not created\): single ✓ › singular ✗ › index ✓">index</code>#', $html );
 	}
 
 	/**
@@ -244,7 +244,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 
 		$this->assertStringNotContainsString( '<b>News</b>', $html );
 		$this->assertMatchesRegularExpression(
-			'#data-slug="single-news">.*?&lt;b&gt;News&lt;/b&gt; &amp; more</a>.*?<span class="ntmhl-badge is-user">Created by user</span>#',
+			'#data-slug="single-news"[^>]*>.*?&lt;b&gt;News&lt;/b&gt; &amp; more</a>.*?<span class="ntmhl-badge is-user">Created by user</span>#',
 			$html
 		);
 	}

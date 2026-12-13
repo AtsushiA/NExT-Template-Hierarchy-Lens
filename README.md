@@ -2,7 +2,7 @@
 
 [English](README.en.md) | 日本語
 
-サイトエディターの「テンプレート」一覧に、**編集済みのバッジ**、**編集済みだけの絞り込み**、**テンプレート階層のツリー表示**を追加するプラグインです。テンプレートパーツの一覧にも、編集済みのバッジと絞り込みを追加します。
+サイトエディターの「テンプレート」一覧に、**編集済みのバッジ**、**編集済みだけの絞り込み**、**テンプレート階層のツリー表示**を追加するプラグインです。テンプレートパーツの一覧にも、編集済みのバッジと絞り込みを追加します。外観 ＞ **テンプレート階層** の専用画面では、まだ作っていないテンプレートも含めて階層全体を見渡せます。
 
 テーマのテンプレートをどれだけ編集したか、どのテンプレートがどの投稿タイプの、どの画面用なのかを、一覧のまま確かめられます。
 
@@ -17,6 +17,11 @@
   - 2 つ以上の投稿タイプに付いたタクソノミーは「共有タクソノミー」にまとめ、関連する投稿タイプ名（例：「関連：投稿・ニュース」）を表示します。
   - まだ作っていない祖先のテンプレートは「（未作成）archive-news ›」のように淡色で示します。
 - **次点テンプレート** — そのテンプレートがなかった場合に WordPress が代わりに使うテンプレートを「次点」列に出します。マウスを乗せると、WordPress がテンプレートを探す順番を、あり（✓）／未作成（✗）付きで表示します。
+- **テンプレート階層画面** — 外観 ＞ **テンプレート階層** に、ツリー専用の画面を追加します。
+  - まだ作っていない標準テンプレートや、投稿タイプ・タクソノミー用のテンプレート（例：`archive-news`）も「未作成」の節として表示し、代わりに使われるテンプレートを示します。
+  - 「論理ツリー」（投稿タイプごと）と「フォールバック順」（WordPress が実際に代わりを探す順）を切り替えられます。
+  - 「未作成を隠す」で、既存のテンプレートだけのツリーにできます。
+  - タイトルをクリックすると、そのテンプレートをサイトエディターで開きます。
 - **テンプレートパーツにも対応** — パターン ＞ テンプレートパーツ の一覧にも、同じバッジと「編集状態」フィルターを追加します（ツリーと「次点」はテンプレートだけ）。
 - **コアの画面に追加するだけ** — サイトエディターの公開 API（Entity Fields API とビュー設定）を使い、コアのビューやフィールドを削除・上書きしません。無効化すれば追加分が消えるだけです。
 - **日本語訳を同梱**
@@ -33,6 +38,14 @@
 | テンプレート階層 | `site-editor.php?p=/template&activeView=ntmhl-tree` |
 
 「テンプレート一覧」など既存のビューには「編集状態」の列（バッジ）とフィルターが加わります。「次点」の列は「表示オプション」から追加できます。
+
+外観 ＞ **テンプレート階層**（`/wp-admin/themes.php?page=ntmhl-hierarchy`）は、テーマの編集権限（`edit_theme_options`）がある人に、ブロックテーマのときだけ表示されます。
+
+| 表示 | URL |
+|---|---|
+| 論理ツリー（既定） | `themes.php?page=ntmhl-hierarchy` |
+| フォールバック順 | `themes.php?page=ntmhl-hierarchy&mode=fallback` |
+| 未作成を隠す | 上の URL に `&missing=0` を付ける |
 
 サイトエディター ＞ パターン ＞ **テンプレートパーツ**（`/wp-admin/site-editor.php?p=/pattern&postType=wp_template_part&categoryId=all-parts`）の一覧と、ヘッダー・フッターなどのエリアごとの一覧にも、「編集状態」の列（バッジ）とフィルターが加わります。
 
@@ -76,7 +89,7 @@
 
 1. [Releases](https://github.com/AtsushiA/NExT-Template-Hierarchy-Lens/releases) から `next-template-hierarchy-lens-x.y.z.zip` をダウンロード
 2. WordPress 管理画面 ＞ プラグイン ＞ 新規追加 ＞ プラグインのアップロード で zip をアップロードし、有効化
-3. サイトエディター ＞ テンプレート を開く
+3. サイトエディター ＞ テンプレート、または 外観 ＞ テンプレート階層 を開く
 
 ---
 
@@ -86,7 +99,9 @@
 - 「テンプレート階層」ビューは 1 ページ 100 件です。テンプレートが 100 件を超えると、グループがページをまたぐことがあります。
 - テンプレートパーツには「編集済み」ビューを追加しません。パターン画面はサイドバーのビューに設定した絞り込みを使わず、エリアで一覧を分けるだけなので、追加しても一覧が空になるためです。代わりに「編集状態」フィルターを使ってください。テンプレートパーツの表示設定は全エリアで共通なので、一度絞り込めばヘッダーやフッターなどのエリアにも引き継がれます。
 - テンプレートパーツはツリー表示の対象外です（コアがエリアごとに分類しているため）。
-- まだ作っていないテンプレートはツリーの行にはなりません。祖先のパンくずで示します（独立画面での表示は v3 で予定）。
+- サイトエディターの「テンプレート階層」ビューでは、まだ作っていないテンプレートは行にならず、子孫のパンくずで示します。未作成のテンプレートも節として見るには、外観 ＞ テンプレート階層 を使ってください。
+- テンプレート階層画面は表示だけを行います。未作成の節からテンプレートを作る機能はありません（コアに、スラッグを指定して作成画面を開く方法がないため）。作るときは、サイトエディターの「新しいテンプレートを追加」を使ってください。
+- テンプレート階層画面のフォールバック順は、WordPress の `get_template_hierarchy()` が返す順です。`template_include` などで表示するテンプレートを変えているサイトでは、実際の表示と異なることがあります。
 
 ---
 
@@ -94,10 +109,11 @@
 
 | フック | 種類 | 引数 | 用途 |
 |---|---|---|---|
-| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | 編集状態（`theme`／`plugin`／`customized`／`user`）の判定を上書きする。`$post_type` は `wp_template` か `wp_template_part`（0.2.0 から。テンプレートパーツにも適用） |
+| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | 編集状態（`theme`／`plugin`／`customized`／`user`）の判定を上書きする。`$post_type` は `wp_template` か `wp_template_part`（0.2.0 から。テンプレートパーツにも適用）。0.3.0 からテンプレート階層画面にも適用 |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | タクソノミーを置く投稿タイプを決める。共有タクソノミーを特定の投稿タイプのアーカイブの下に置きたいときに使う |
 | `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom` | テンプレートのグループ・親・並び順（`group`、`parent`、`weight`、`taxonomy`）を個別に上書きする |
-| `ntmhl_enabled_views` | filter | `string[] $views` | 追加するビュー（`ntmhl-customized`、`ntmhl-tree`）を減らす |
+| `ntmhl_enabled_views` | filter | `string[] $views` | 追加するビュー（`ntmhl-customized`、`ntmhl-tree`）を減らす。テンプレート階層画面だけを使うなら `ntmhl-tree` を外せる |
+| `ntmhl_candidate_templates` | filter | `string[] $slugs` | テンプレート階層画面に、未作成でも節として出すテンプレートを増減する（0.3.0 から）。既定は標準テンプレートと、投稿タイプ・タクソノミーごとのテンプレート |
 
 ```php
 // 共有タクソノミー「area」を、ニュースのアーカイブの下に置く。
@@ -133,8 +149,11 @@ includes/
   class-ntmhl-rest.php               … REST フィールド `ntmhl`
   class-ntmhl-entity-fields.php      … Entity Fields の登録
   class-ntmhl-view-config.php        … サイドバーのビューの追加
+  class-ntmhl-template-tree.php      … テンプレート階層画面のツリー（未作成を含む、論理／フォールバック順）
+  class-ntmhl-admin-page.php         … 外観 ＞ テンプレート階層 の登録と描画
 assets/js/template-fields.js         … フィールドの表示（ビルド不要の ES モジュール）
 assets/css/template-fields.css       … バッジとツリーのスタイル
+assets/css/admin-page.css            … テンプレート階層画面のスタイル
 languages/                           … 翻訳ファイル
 ```
 
