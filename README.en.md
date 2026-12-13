@@ -2,7 +2,7 @@
 
 English | [日本語](README.md)
 
-Adds **badges for customized templates**, **a filter for customized templates only**, and **a tree view of the template hierarchy** to the Templates list of the Site Editor.
+Adds **badges for customized templates**, **a filter for customized templates only**, and **a tree view of the template hierarchy** to the Templates list of the Site Editor. The list of template parts gets the badges and the filter too.
 
 See which theme templates were edited, and which post type and screen each template is for, right from the list.
 
@@ -17,6 +17,7 @@ See which theme templates were edited, and which post type and screen each templ
   - Taxonomies of two or more post types are grouped as "Shared taxonomies", with the names of their post types (for example "Related: Posts, News").
   - Ancestor templates that do not exist yet are shown dimmed, as "(not created) archive-news ›".
 - **Fallback template** — The "Fallback" column shows the template WordPress would use if this one did not exist. Hover it to see the order in which WordPress looks for templates, each marked as existing (✓) or not created (✗).
+- **Template parts too** — The list of Patterns > Template parts gets the same badges and "Customization" filter (the tree and the fallback are for templates only).
 - **Only adds to the core screen** — Built on the public APIs of the Site Editor (Entity Fields API and view configuration). It never removes or overrides the views or fields of core: deactivating the plugin only removes what it added.
 - **Japanese translation included**
 
@@ -32,6 +33,8 @@ In Site Editor > **Templates** (`/wp-admin/site-editor.php?p=/template`), the si
 | Template hierarchy | `site-editor.php?p=/template&activeView=ntmhl-tree` |
 
 Existing views such as "All templates" get the "Customization" column (badges) and filter. The "Fallback" column can be added from the view options.
+
+In Site Editor > Patterns > **Template parts** (`/wp-admin/site-editor.php?p=/pattern&postType=wp_template_part&categoryId=all-parts`), the list of all parts and the lists of the areas (header, footer…) get the "Customization" column (badges) and filter too.
 
 ---
 
@@ -81,7 +84,8 @@ In the actual fallback, `taxonomy-genre` falls back to `taxonomy`, then `archive
 
 - **Changes to a view are shared by every view** (how WordPress core stores them). If you change the sort or the columns of "All templates", the "Template hierarchy" view gets them too: the groups keep their order, but templates inside a group are no longer in tree order. Use the "Reset view" button the screen shows to get the tree back.
 - The "Template hierarchy" view shows 100 templates per page. With more than 100 templates, a group can be split across pages.
-- Template parts are not supported yet (planned for v2).
+- Template parts get no "Customized" view. The Patterns screen does not apply the filters of the views of its sidebar: it only splits the list by area, so such a view would always be empty. Use the "Customization" filter instead. Template parts share one view setting across areas, so the filter stays when you open an area such as the header or the footer.
+- Template parts are not part of the tree (core groups them by area).
 - Templates that do not exist are not rows of the tree: they appear in the breadcrumb of their descendants (a dedicated screen is planned for v3).
 
 ---
@@ -90,7 +94,7 @@ In the actual fallback, `taxonomy-genre` falls back to `taxonomy`, then `archive
 
 | Hook | Type | Arguments | Use |
 |---|---|---|---|
-| `ntmhl_template_status` | filter | `string $status, array $template_data` | Overrides the customization status (`theme` / `plugin` / `customized` / `user`) |
+| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | Overrides the customization status (`theme` / `plugin` / `customized` / `user`). `$post_type` is `wp_template` or `wp_template_part` (since 0.2.0, which applies it to template parts too) |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | Chooses the post type a taxonomy goes under, for example to put a shared taxonomy under the archive of one post type |
 | `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom` | Overrides the group, parent and order (`group`, `parent`, `weight`, `taxonomy`) of a template |
 | `ntmhl_enabled_views` | filter | `string[] $views` | Leaves out views of the plugin (`ntmhl-customized`, `ntmhl-tree`) |
@@ -107,7 +111,7 @@ add_filter( 'ntmhl_enabled_views', function ( $views ) {
 } );
 ```
 
-What the plugin computes for each template is also in the read-only `ntmhl` field of the REST API `/wp/v2/templates`.
+What the plugin computes for each template is also in the read-only `ntmhl` field of the REST API `/wp/v2/templates`. For template parts (`/wp/v2/template-parts`), the `ntmhl` field has the status (`status`) only.
 
 ---
 
@@ -191,6 +195,8 @@ The post types and taxonomies of the tests are registered by `tests/e2e/plugins/
 npx wp-env run cli wp plugin activate ntmhl-e2e-fixtures
 npx wp-env run cli --env-cwd=wp-content/plugins/NExT-template-hierarchy-lens wp eval-file tests/e2e/fixtures/create-templates.php
 ```
+
+wp-env mounts `ntmhl-e2e-fixtures` as a single file. When the file is created again, for example by switching branches, the containers no longer see it and the E2E tests fail with "The plugin "ntmhl-e2e-fixtures" isn't installed". Mount it again with `npx wp-env stop && npx wp-env start`.
 
 ### CI / Release
 

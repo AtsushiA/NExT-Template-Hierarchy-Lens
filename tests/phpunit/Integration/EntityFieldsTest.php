@@ -57,16 +57,18 @@ final class EntityFieldsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Returns the fields config of templates, as the editor reads it.
+	 * Returns the fields config of templates or template parts, as the
+	 * editor reads it.
 	 *
+	 * @param string $post_type `wp_template` or `wp_template_part`.
 	 * @return array
 	 */
-	private function get_fields_config() {
+	private function get_fields_config( $post_type = 'wp_template' ) {
 		$request = new WP_REST_Request( 'GET', '/wp/v2/entity-fields' );
 		$request->set_query_params(
 			array(
 				'kind' => 'postType',
-				'name' => 'wp_template',
+				'name' => $post_type,
 			)
 		);
 		$response = rest_do_request( $request );
@@ -157,16 +159,55 @@ final class EntityFieldsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Returns the view list of templates, as the editor reads it.
+	 * Template parts get the status field only, from the same script module
+	 * as templates (F5).
+	 */
+	public function test_part_fields() {
+		$config = $this->get_fields_config( 'wp_template_part' );
+		$fields = array_column( $config['fields'], null, 'id' );
+
+		$this->assertArrayHasKey( 'ntmhl_status', $fields );
+		$this->assertSame(
+			array_column( $this->get_fields_config()['fields'], null, 'id' )['ntmhl_status'],
+			$fields['ntmhl_status']
+		);
+		foreach ( array( 'ntmhl_tree', 'ntmhl_group', 'ntmhl_fallback' ) as $id ) {
+			$this->assertArrayNotHasKey( $id, $fields );
+		}
+
+		$modules = array_column( $config['script_modules'], 'fields', 'id' );
+		$this->assertSame( array( 'ntmhl_status' ), $modules[ NTMHL_Entity_Fields::MODULE_ID ] );
+		$this->assertArrayHasKey( '@wordpress/core-fields/wp_template_part', $modules );
+	}
+
+	/**
+	 * The default view of template parts shows the status after the fields
+	 * of core, and their sidebar gets no view: the Patterns screen would
+	 * list nothing in it (F5, R8).
+	 */
+	public function test_part_view_config() {
+		$config = wp_get_entity_view_config( 'postType', 'wp_template_part' );
+
+		$this->assertSame( array( 'author', 'ntmhl_status' ), $config['default_view']['fields'] );
+
+		$slugs = array_keys( $this->get_view_list( 'wp_template_part' ) );
+		$this->assertSame( 'all-parts', $slugs[0] );
+		$this->assertSame( array(), preg_grep( '/^ntmhl-/', $slugs ) );
+	}
+
+	/**
+	 * Returns the view list of templates or template parts, as the editor
+	 * reads it.
 	 *
+	 * @param string $post_type `wp_template` or `wp_template_part`.
 	 * @return array<string, array> Views by slug, in sidebar order.
 	 */
-	private function get_view_list() {
+	private function get_view_list( $post_type = 'wp_template' ) {
 		$request = new WP_REST_Request( 'GET', '/wp/v2/view-config' );
 		$request->set_query_params(
 			array(
 				'kind' => 'postType',
-				'name' => 'wp_template',
+				'name' => $post_type,
 			)
 		);
 		$response = rest_do_request( $request );

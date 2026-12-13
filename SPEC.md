@@ -2,9 +2,9 @@
 
 | 項目 | 内容 |
 |---|---|
-| 文書バージョン | 0.8 |
+| 文書バージョン | 0.9 |
 | 更新日 | 2026-12-13 |
-| ステータス | v1 を 0.1.0 としてリリース済み（決定内容は「12. 決定事項」）。v2・v3 の範囲は「10. ロードマップ」 |
+| ステータス | v1 を 0.1.0 としてリリース済み（決定内容は「12. 決定事項」）。v2（F5）は実装済みで 0.2.0 のリリース待ち。v3 の範囲は「10. ロードマップ」 |
 | 検証環境 | Local `test-ai`（管理画面 http://test-ai.local/wp-admin/ ／テンプレート一覧 `site-editor.php?p=/template`）／WordPress 7.2／PHP 8.3／テーマ unitone 28.9.4（ブロックテーマ） |
 
 ---
@@ -17,8 +17,8 @@
 | slug / text domain | `next-template-hierarchy-lens` |
 | メインファイル | `next-template-hierarchy-lens.php` |
 | 接頭辞 | 関数・フック・フィールド ID：`ntmhl_`／定数：`NTMHL_`／クラス：`NTMHL_`（例：`NTMHL_Hierarchy_Builder`）<br>※原案にあった短縮形 `nthl_` は採用しない（「12. 決定事項」Q4） |
-| 短い説明（英） | Visualize the template hierarchy in the Site Editor as a tree, with badges and a filter for customized templates. |
-| 短い説明（日） | サイトエディターでテンプレート階層をツリー表示し、編集済みテンプレートにバッジと絞り込みを追加します。 |
+| 短い説明（英） | Visualize the template hierarchy in the Site Editor as a tree, with badges and a filter for customized templates and template parts. |
+| 短い説明（日） | サイトエディターでテンプレート階層をツリー表示し、編集済みのテンプレートとテンプレートパーツにバッジと絞り込みを追加します。 |
 | Requires at least | WordPress 7.2 |
 | Requires PHP | 7.4 |
 | License | GPL-2.0-or-later |
@@ -178,11 +178,14 @@ REST レスポンスのプロパティ `source`／`origin`／`has_theme_file` �
 
 ### F5. テンプレートパーツへの対応【v2】
 
-v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 での内容は次のとおり。
+v1 では対応せず、v2（0.2.0）で対応する（「12. 決定事項」Q5）。
 
-- `wp_template_part` にも `ntmhl_status` を登録し、バッジと絞り込み（F1・F2）を使えるようにする。判定ルールはテンプレートと同じ。
-- パーツの一覧のビューにも「編集済み」ビューを追加する。
-- パーツにはツリー（F3）を適用しない。パーツはコアがエリア（ヘッダー／フッターなど）ごとに分類しているため。
+- `wp_template_part` にも `ntmhl_status` を登録し、バッジと絞り込み（F1、F2 の 1）を使えるようにする。判定ルールはテンプレートと同じ。
+- 表示場所：サイトエディター ＞ パターン ＞ テンプレートパーツ（`site-editor.php?p=/pattern&postType=wp_template_part&categoryId=all-parts`）と、エリアごとの一覧（`categoryId=header` など）。`default_view.fields` に `ntmhl_status` を追加する。
+- **「編集済み」ビューは追加しない**（v0.8 までの案から変更。R8）。パーツの一覧（WP 7.2 の `DataviewsPatterns`）は、サイドバーのビュー（`view_list`）をリンクとしてだけ使い、各ビューの `view`（`filters` など）を適用しない。一覧に出るのは URL の `categoryId` とパーツの `area` が一致するものだけなので、`ntmhl-customized` のようなビューを追加すると常に空になる。
+  - 代わりに `ntmhl_status` のフィルター（`isPrimary` なので常に表示）を使う。パーツの表示設定（`dataviews-postType-wp_template_part-default`）は全エリアで共通なので、「すべてのテンプレートパーツ」で絞り込むと各エリアの一覧にも引き継がれる（E2E で確認）。
+- パーツにはツリー（F3）と次点（F4）を適用しない。パーツはコアがエリア（ヘッダー／フッターなど）ごとに分類しているため。
+- 一覧下部の件数（「N items」）と「すべて選択」は、一括操作できるパーツ（編集済み・ユーザー作成）が 1 件以上あるときだけコアが表示する。未編集のパーツだけに絞り込むと件数は出ないが、コアの仕様なので対応しない。
 
 ---
 
@@ -301,12 +304,16 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
 
 ```
 [PHP]
- ├ register_rest_field( wp_template, 'ntmhl' )   ※ v2 で wp_template_part にも登録
+ ├ register_rest_field( wp_template, 'ntmhl' )
  │    └ 編集状態とツリーの情報を計算して REST レスポンスに追加する
+ ├ register_rest_field( wp_template_part, 'ntmhl' )   ※ v2：編集状態だけ
  ├ add_action( 'wp_entity_fields_api_init' )
- │    └ wp_register_entity_fields( 'next-template-hierarchy-lens', 'postType', 'wp_template', [...], 'next-template-hierarchy-lens/template-fields' )
+ │    ├ wp_register_entity_fields( 'next-template-hierarchy-lens', 'postType', 'wp_template', [...], 'next-template-hierarchy-lens/template-fields' )
+ │    └ wp_register_entity_fields( …, 'wp_template_part', [ ntmhl_status ], 同じモジュール )   ※ v2
  ├ add_filter( 'get_entity_view_config_posttype_wp_template', …, 20 )
  │    └ $data->merge( [ 'view_list' => [ 編集済み, テンプレート階層 ], 'default_view' => … ], 1 )
+ ├ add_filter( 'get_entity_view_config_posttype_wp_template_part', …, 20 )   ※ v2
+ │    └ $data->merge( [ 'default_view' => … ], 1 )（view_list には足さない。R8）
  ├ add_action( 'init' ) → wp_register_script_module( 'next-template-hierarchy-lens/template-fields', assets/js/template-fields.js )
  │    + wp_set_script_module_translations()
  │    ※ 登録だけでよい。コアが admin_footer で wp-editor の動的依存に加え、import map に載せる
@@ -350,7 +357,7 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
 ```
 
 - `related_post_types`：`taxonomy-*`、`category*`、`tag*` のとき、そのタクソノミーが紐づく投稿タイプ（`is_post_type_viewable()` が true のもの）を入れる。`label` は `labels->name`。並び順は投稿（`post`）を先頭にし、残りはラベル順。画面に表示するのは「共有タクソノミー」グループの節だけ（F3 の 5）。
-- v2 で `wp_template_part` に対応するときは、`status` だけを返す。
+- `wp_template_part` の `ntmhl` は `{ "status": … }` だけを返す（v2）。計算に使うのは `slug`、`source`、`origin`、`has_theme_file`。`_fields` で省かれた場合は、テンプレートと同じく `id` から `get_block_template( $id, 'wp_template_part' )` で読み込む。
 - 「テンプレートが存在するか」の判定には `get_block_templates()` の結果を使う。リクエストごとに 1 回だけ呼び、結果を static 変数にキャッシュする。投稿タイプとタクソノミーの対応表も同じようにキャッシュする。テンプレートが保存・削除されたら（`save_post_wp_template`、`deleted_post`）キャッシュを捨てる。
 - 計算に使うのは、レスポンスの `slug`、`source`、`origin`、`has_theme_file`、`is_custom`。`_fields` でこれらが省かれた場合は、レスポンスに必ず含まれる `id` からテンプレートを読み込んで計算する。読み込めない場合、フィールドは `null` になる。
 
@@ -364,6 +371,7 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
 | `ntmhl_fallback` | `text` | `label`：次点、`description`：あり、`filterBy`：false、`enableGlobalSearch`：false | `getValue`：`item.ntmhl.fallback.next`、`render`：スラッグ＋チェーンのツールチップ |
 
 - 4 つとも REST フィールド `ntmhl` から計算した値なので、`readOnly`：true にする。
+- `wp_template_part` には `ntmhl_status` だけを、同じ定義・同じ script module で登録する（v2）。エディターはモジュールの default export から、そのエンティティに登録されたフィールドの分だけを取り込む（WP 7.2 の `resolveFieldsConfig()`）ので、パーツの一覧にツリーなどのフィールドは出ない。
 - `enableHiding`：false のフィールドは「表示オプション」の一覧に出ない。`ntmhl_tree` と `ntmhl_group` はビューのタイトルと見出しにだけ使うので、ほかのビューの列には追加できないようにする。
 - **グループの並び順**：DataViews はグループ分けのとき、グループ用フィールドの `sort` で先に並べ、同じグループの中を `view.sort` で並べる。`sort` には見出しの文字列しか渡らないので、モジュール内に「見出し → グループ情報」の対応表を持ち、`getValue` が呼ばれるたびに記録する（DataViews は比較の直前に両方の項目の `getValue` を呼ぶ）。こうすると、ユーザーが並び順を変えてもグループの順序は崩れない。
 - origin（登録者）は `next-template-hierarchy-lens` にする。
@@ -401,13 +409,14 @@ add_filter( 'get_entity_view_config_posttype_wp_template', function ( $data ) {
 - `default_view.fields` に `ntmhl_status` を追加するときも、コアの値を消さないように `merge()` を使う。
 - 実装では、2 つのビューの中身を `NTMHL_View_Config::customized_view()`／`tree_view()` が返す。「編集済み」のフィルターの値は `NTMHL_Status_Resolver::edited()`。
 - コアはビューの `view` を次の順に重ねて、最終的なビューを作る：`default_view` → `default_layouts[レイアウト]` → `view_list` の `view` → ユーザーが変更した内容（全ビュー共通、R2）。ロックしたフィルターは最後にもう一度適用されるので、ユーザーの変更で外れることはない。
+- `wp_template_part` のビュー設定（`get_entity_view_config_posttype_wp_template_part`）では、`default_view.fields` に `ntmhl_status` を足すだけにする。`view_list` には何も足さない（F5、R8）。
 - `view_list` の `view` で値を `null` にしても、コアの `default_view` の値は消えない（`null` は「このパッチのキーを消す」意味になる）。説明文を消すには `descriptionField` ではなく `showDescription: false` を使う。
 
 ### 7.5 開発者向けのフック
 
 | フック | 種類 | 引数 | 用途 |
 |---|---|---|---|
-| `ntmhl_template_status` | filter | `string $status, array $template_data` | 編集状態の判定を上書きする |
+| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | 編集状態の判定を上書きする。v2 からテンプレートパーツにも適用し、第 3 引数 `$post_type`（`wp_template` か `wp_template_part`）で区別できるようにした |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | タクソノミーを配置する投稿タイプを決める（共有タクソノミー向け） |
 | `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom`<br>`$placement`：`group`、`parent`、`weight`（兄弟間の順序）、`taxonomy` | グループ・親・並び順を個別に上書きする。祖先の計算にも適用されるので、親を変えると子孫の深さと順序も変わる。型が合わない値は元の値に戻す |
 | `ntmhl_enabled_views` | filter | `string[] $views`（初期値：`['ntmhl-customized','ntmhl-tree']`） | 追加するサイドバービューを減らす。知らないスラッグは無視し、並び順は常に「編集済み → テンプレート階層」。配列以外を返したときは両方を追加する。`default_view` への `ntmhl_status` の追加は止めない |
@@ -432,6 +441,7 @@ tests/e2e/plugins/ntmhl-e2e-fixtures.php … E2E・手動確認用の投稿タ�
 tests/e2e/fixtures/create-templates.php  … 「5.4」の例のテンプレートを作る WP-CLI スクリプト（wp eval-file）
 tests/e2e/global-setup.ts            … tests 環境に HTTP でログインし、ブラウザ用のセッションを保存する
 tests/e2e/template-hierarchy.spec.ts … E2E（9.2）
+tests/e2e/template-parts.spec.ts     … パーツの E2E（9.2、F5）
 playwright.config.ts                 … tests 環境の URL：WP_BASE_URL → .wp-env.override.json の testsPort → 8889
 .github/workflows/ci.yml             … phpcs、PHPUnit、Plugin Check、E2E
 .github/workflows/release.yml        … タグ（x.y.z）で zip を作り、GitHub Release に添付
@@ -473,6 +483,7 @@ README.md  README.en.md  SPEC.md
   - 存在しない祖先（深さとパンくず）
   - 並び替え用のキーの順序が「5.4」の表示例と一致すること
 - フォールバック：検証環境で確認した `get_template_hierarchy()` の結果（例：`single-my-cpt-foo > single-my-cpt > single > singular > index`）と、次点テンプレートが一致すること。
+- パーツ（F5）：REST フィールドの値（テーマのまま／編集済み／ユーザー作成）、`_fields` 指定時、`ntmhl_template_status` の第 3 引数、フィールドの登録（`ntmhl_status` だけ）とビュー設定（`default_view` にだけ追加し、`view_list` には足さない）。
 - Integration テストは wp-env の tests 環境で、テーブル接頭辞 `wptests_` を指定して実行する（`npm run test:php:integration`）。wp-env はサイトも PHPUnit も接頭辞 `wp_` を使うので、指定しないと PHPUnit の初期化で E2E 用のサイト（プラグインの有効化、テーマ）が消える。
 - CI では `bin/install-wp-tests.sh` と MySQL サービスで、WordPress latest × PHP 8.3／8.4 と nightly（失敗しても CI は止めない。R1 の早期検知用）を実行する。7.2 より前のバージョンは対象外なので、「1 世代前」の行列は組まない。
 
@@ -492,6 +503,11 @@ README.md  README.en.md  SPEC.md
   5. 「共有タクソノミー」グループの `taxonomy-area` に、関連投稿タイプが 3 つと「ほか 2 件」が表示される
   6. 行をクリックするとエディターが開く
   7. ほかのビューで並び順を変えても、グループの順序が崩れない（R2）
+- `tests/e2e/template-parts.spec.ts`（F5）。開始時に `footer` を編集済みに、`ntmhl-promo`（エリア：一般）をユーザー作成として REST で作り、終了時に消す。
+  8. パーツの一覧でバッジ（編集済み／ユーザー作成）が表示される
+  9. 「編集状態」フィルターの `isAny`／`isNone` が効く（件数ではなくカードの数で確かめる。未編集だけのときは件数が出ないため）
+  10. 「すべてのテンプレートパーツ」で絞り込んだ状態が、サイドバーから開いたエリア（フッター）の一覧にも引き継がれる
+- `ntmhl-e2e-fixtures.php` は 1 ファイルだけをマウントしているので、ブランチの切り替えなどでファイルが作り直されるとコンテナから見えなくなる（Stale file handle）。そのときは `npx wp-env stop && npx wp-env start` でマウントし直す。
 
 ### 9.3 手動確認（Local `test-ai`、unitone）
 
@@ -507,7 +523,7 @@ README.md  README.en.md  SPEC.md
 | 版 | 内容 |
 |---|---|
 | **v1** | F1 編集状態バッジ、F2 編集済みの絞り込み、F3 テンプレート階層ツリー（共有タクソノミーの関連投稿タイプ名を含む）、F4 次点テンプレート。対象は `wp_template` のみ |
-| **v2** | F5 テンプレートパーツへの対応（`wp_template_part` のバッジと「編集済み」ビュー） |
+| **v2** | F5 テンプレートパーツへの対応（`wp_template_part` のバッジと絞り込み。「編集済み」ビューは R8 のため追加しない） |
 | **v3** | ツリー専用の独立した管理画面（「外観」の下のサブメニューを想定）。次の 3 点をまとめて扱う。<br>・未作成のテンプレートもツリーの節として表示する（DataViews は存在するレコードしか表示できないため、v1 では祖先のパンくずで代わりに示している）<br>・論理ツリーと実際のフォールバック順のツリーを切り替えて表示する（v1 では F4 で補っている）<br>・サイトエディターのビュー保存状態に左右されない専用の表示にして、R2 を根本的に解消する |
 
 v3 の画面の作り方（`@wordpress/boot` を使った独立ページにするか、エンティティアクション `wp_register_entity_actions()` ＋ `RenderModal` で開くモーダルと併用するか）は、v3 の着手時に決める。
@@ -518,6 +534,7 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 |---|---|
 | テーマファイルとの差分表示 | 非ゴール |
 | パーツの階層表示 | コアのエリア別ビューで足りるため |
+| パーツの「編集済み」ビュー | パターン画面がサイドバーのビューの絞り込みを使わないため（R8）。コアが対応したら再検討する |
 | フロント画面で「このページで使われているテンプレート」を表示する | 本プラグインの目的とは別の機能なので扱わない |
 | クラシックテーマ | 非ゴール |
 
@@ -534,6 +551,7 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 | R5 | script module のビルドで、クラシックパッケージ（`wp-element` など）への依存を扱えるか。 | **解消（M2）**：ビルドしない素の ES モジュールにし、`window.wp.*` を描画時に参照する形にした。test-ai の実画面で読み込みと描画を確認済み。 |
 | R6 | 独自の `titleField`（`ntmhl_tree`）にした場合も、行をクリックしてエディターを開けるか。 | **解消（M3）**：テーブルはどの `titleField` でもクリック可能なラッパーで包むので、`ntmhl_tree` の行をクリックするとエディターが開く。実画面で確認済み。 |
 | R7 | 論理ツリーと実際のフォールバック順が違うため、誤解される可能性がある。 | F4（次点テンプレート）と README（「テンプレート階層ツリーの考え方」）で説明する。 |
+| R8 | パターン画面（パーツの一覧）は、サイドバーのビューの `view` を使わない。一覧の中身は URL の `categoryId` とパーツの `area` だけで決まる（WP 7.2 の `DataviewsPatterns`、`selectTemplateParts()`）。 | パーツには「編集済み」ビューを追加せず、常に表示されるフィルターで代える（F5）。表示設定は全エリアで共通なので、絞り込みはエリアをまたいで保たれる。コアがビューの絞り込みに対応したら追加を検討する。 |
 
 ---
 
@@ -560,7 +578,9 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 | M3 | ビュー設定（「編集済み」と「テンプレート階層」）、ツリーの描画 | F2 のビューと F3 が動く。**完了（2026-12-13）**：F4（次点）も前倒しで実装。R6 解消、R2 の挙動を確認 |
 | M4 | E2E、CI（GitHub Actions）、README | 9.2・9.3 がすべて通る → 0.1.0（v1）をリリース。**完了（2026-12-13）**：E2E 7 件、Plugin Check（エラーなし）、`ntmhl_enabled_views` の実装漏れを追加。0.1.0 を [GitHub Releases](https://github.com/AtsushiA/NExT-Template-Hierarchy-Lens/releases/tag/0.1.0) で公開 |
 
-v2（F5）と v3（独立画面）のマイルストーンは、それぞれの着手時に追加する。
+| M5 | F5：パーツの REST フィールド、Entity Fields、ビュー設定、テスト、README | 9.1・9.2 のパーツの項目がすべて通る → 0.2.0（v2）をリリース。**実装完了（2026-12-13）**：Integration 36 件、E2E 10 件。「編集済み」ビューは R8 のため見送り |
+
+v3（独立画面）のマイルストーンは、着手時に追加する。
 
 ---
 
@@ -576,3 +596,4 @@ v2（F5）と v3（独立画面）のマイルストーンは、それぞれの�
 | 0.6 | 2026-12-13 | M3 の実装に合わせて更新：ツリーの折り返しとパンくずの表示範囲（F3 の 2）、`showDescription`（F3 の 1）、F4 の表示（スラッグのみ、ツールチップの文言）、フィールドの `readOnly`・`enableHiding` とグループの並び順の仕組み（7.3）、ビューの重ね方（7.4）、E2E 用の fixture（7.6・9.2）。R6 解消、R2 を確認済みの挙動で更新。M4 から F4 を外した |
 | 0.7 | 2026-12-13 | M4 の実装に合わせて更新：`ntmhl_enabled_views` の挙動（7.5）、E2E・CI・リリースのファイルと配布方針（GitHub Releases、README.md／README.en.md、7.6）、Integration テストのテーブル接頭辞と CI の行列（9.1）、E2E の手順（9.2） |
 | 0.8 | 2026-12-13 | 0.1.0（v1）のリリースに合わせて、ステータスと M4 を完了に更新 |
+| 0.9 | 2026-12-13 | v2（F5）の実装に合わせて更新：パーツの「編集済み」ビューを見送り（R8 を追加）、表示場所と件数表示の制約（F5）、構成・REST・フィールド・ビュー設定（7.1〜7.4）、`ntmhl_template_status` の第 3 引数（7.5）、テスト（9.1・9.2）、M5 を追加 |

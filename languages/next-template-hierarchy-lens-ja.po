@@ -10,9 +10,9 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-13T07:53:52+00:00\n"
-"Project-Id-Version: NExT Template Hierarchy Lens 0.1.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/NExT-template-hierarchy-lens\n"
+"POT-Creation-Date: 2026-12-13T13:27:44+00:00\n"
+"Project-Id-Version: NExT Template Hierarchy Lens 0.2.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/next-template-hierarchy-lens\n"
 "X-Domain: next-template-hierarchy-lens\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -28,8 +28,8 @@ msgstr ""
 
 #. Description of the plugin
 #: next-template-hierarchy-lens.php:5
-msgid "Visualize the template hierarchy in the Site Editor as a tree, with badges and a filter for customized templates."
-msgstr "サイトエディターでテンプレート階層をツリー表示し、編集済みテンプレートにバッジと絞り込みを追加します。"
+msgid "Visualize the template hierarchy in the Site Editor as a tree, with badges and a filter for customized templates and template parts."
+msgstr "サイトエディターでテンプレート階層をツリー表示し、編集済みのテンプレートとテンプレートパーツにバッジと絞り込みを追加します。"
 
 #. Author of the plugin
 #: next-template-hierarchy-lens.php:9
@@ -41,41 +41,41 @@ msgstr ""
 msgid "https://next-season.net"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:100
-msgid "Customization"
-msgstr "編集状態"
-
-#: includes/class-ntmhl-entity-fields.php:113
-#: includes/class-ntmhl-view-config.php:108
+#: includes/class-ntmhl-entity-fields.php:106
+#: includes/class-ntmhl-view-config.php:166
 msgid "Template hierarchy"
 msgstr "テンプレート階層"
 
-#: includes/class-ntmhl-entity-fields.php:124
+#: includes/class-ntmhl-entity-fields.php:117
 msgid "Group"
 msgstr "グループ"
 
-#: includes/class-ntmhl-entity-fields.php:136
+#: includes/class-ntmhl-entity-fields.php:129
 msgid "Fallback"
 msgstr "次点"
 
-#: includes/class-ntmhl-entity-fields.php:137
+#: includes/class-ntmhl-entity-fields.php:130
 msgid "The template WordPress uses instead when this one does not exist."
 msgstr "このテンプレートがない場合に、WordPress が代わりに使うテンプレート。"
 
-#: includes/class-ntmhl-entity-fields.php:155
+#: includes/class-ntmhl-entity-fields.php:159
+msgid "Customization"
+msgstr "編集状態"
+
+#: includes/class-ntmhl-entity-fields.php:179
 msgid "Unchanged (theme)"
 msgstr "未編集（テーマ）"
 
-#: includes/class-ntmhl-entity-fields.php:156
+#: includes/class-ntmhl-entity-fields.php:180
 msgid "Unchanged (plugin)"
 msgstr "未編集（プラグイン）"
 
-#: includes/class-ntmhl-entity-fields.php:157
-#: includes/class-ntmhl-view-config.php:85
+#: includes/class-ntmhl-entity-fields.php:181
+#: includes/class-ntmhl-view-config.php:143
 msgid "Customized"
 msgstr "編集済み"
 
-#: includes/class-ntmhl-entity-fields.php:158
+#: includes/class-ntmhl-entity-fields.php:182
 msgid "Created by user"
 msgstr "ユーザー作成"
 
@@ -113,7 +113,11 @@ msgstr "その他"
 msgid "NExT Template Hierarchy Lens requires WordPress 7.2 or later. The plugin does nothing on this site until WordPress is updated."
 msgstr "NExT Template Hierarchy Lens には WordPress 7.2 以上が必要です。WordPress を更新するまで、このサイトではプラグインは何も行いません。"
 
-#: includes/class-ntmhl-rest.php:149
+#: includes/class-ntmhl-rest.php:201
+msgid "Customization status, added by NExT Template Hierarchy Lens."
+msgstr "NExT Template Hierarchy Lens が追加する編集状態。"
+
+#: includes/class-ntmhl-rest.php:226
 msgid "Customization status and position in the template hierarchy, added by NExT Template Hierarchy Lens."
 msgstr "NExT Template Hierarchy Lens が追加する、編集状態とテンプレート階層上の位置。"
 
@@ -154,7 +158,7 @@ msgid "Hierarchy level %d"
 msgstr "階層レベル %d"
 
 #. translators: %s: Templates in the order WordPress looks for them, e.g. "taxonomy-genre ✓ › taxonomy ✗ › archive ✓".
-#: assets/js/template-fields.js:341
+#: assets/js/template-fields.js:359
 #, js-format
 msgid "Order of use (✓ exists, ✗ not created): %s"
 msgstr "使われる順（✓ あり、✗ 未作成）：%s"

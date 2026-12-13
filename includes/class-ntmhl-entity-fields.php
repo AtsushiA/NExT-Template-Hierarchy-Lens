@@ -1,6 +1,7 @@
 <?php
 /**
- * Fields of the templates list in the Site Editor (SPEC 7.3).
+ * Fields of the templates and template parts lists in the Site Editor
+ * (SPEC 7.3).
  *
  * @package NextTemplateHierarchyLens
  */
@@ -8,8 +9,9 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Registers the DataViews fields of templates with the Entity Fields API
- * of WordPress 7.2, and the script module and stylesheet that render them.
+ * Registers the DataViews fields of templates and template parts with the
+ * Entity Fields API of WordPress 7.2, and the script module and stylesheet
+ * that render them.
  */
 final class NTMHL_Entity_Fields {
 
@@ -77,36 +79,27 @@ final class NTMHL_Entity_Fields {
 	}
 
 	/**
-	 * Registers the fields of templates. Hooked to `wp_entity_fields_api_init`.
+	 * Registers the fields of templates and template parts. Hooked to
+	 * `wp_entity_fields_api_init`. Both use the same script module: the
+	 * editor only takes from it the fields registered for the entity.
 	 *
 	 * @return void
 	 */
 	public static function register_fields() {
 		wp_register_entity_fields( self::ORIGIN, 'postType', 'wp_template', self::definitions(), self::MODULE_ID );
+		wp_register_entity_fields( self::ORIGIN, 'postType', 'wp_template_part', self::part_definitions(), self::MODULE_ID );
 	}
 
 	/**
-	 * Returns the serializable part of the fields. Their `getValue`, `render`
-	 * and `sort` are in the script module. All of them are computed from the
-	 * `ntmhl` REST field, so none of them can be edited.
+	 * Returns the serializable part of the fields of templates. Their
+	 * `getValue`, `render` and `sort` are in the script module. All of them
+	 * are computed from the `ntmhl` REST field, so none of them can be edited.
 	 *
 	 * @return array[]
 	 */
 	public static function definitions() {
 		return array(
-			array(
-				'id'            => self::STATUS_FIELD,
-				'type'          => 'text',
-				'label'         => __( 'Customization', 'next-template-hierarchy-lens' ),
-				'elements'      => self::status_elements(),
-				'filterBy'      => array(
-					'operators' => array( 'isAny', 'isNone' ),
-					'isPrimary' => true,
-				),
-				'enableSorting' => true,
-				'enableHiding'  => true,
-				'readOnly'      => true,
-			),
+			self::status_definition(),
 			array(
 				'id'                 => self::TREE_FIELD,
 				'type'               => 'text',
@@ -141,6 +134,37 @@ final class NTMHL_Entity_Fields {
 				'enableHiding'       => true,
 				'readOnly'           => true,
 			),
+		);
+	}
+
+	/**
+	 * Returns the serializable part of the fields of template parts: the
+	 * status only, as parts have no place in the hierarchy (SPEC F5).
+	 *
+	 * @return array[]
+	 */
+	public static function part_definitions() {
+		return array( self::status_definition() );
+	}
+
+	/**
+	 * Returns the status field (F1, F2), shared by templates and parts.
+	 *
+	 * @return array
+	 */
+	private static function status_definition() {
+		return array(
+			'id'            => self::STATUS_FIELD,
+			'type'          => 'text',
+			'label'         => __( 'Customization', 'next-template-hierarchy-lens' ),
+			'elements'      => self::status_elements(),
+			'filterBy'      => array(
+				'operators' => array( 'isAny', 'isNone' ),
+				'isPrimary' => true,
+			),
+			'enableSorting' => true,
+			'enableHiding'  => true,
+			'readOnly'      => true,
 		);
 	}
 

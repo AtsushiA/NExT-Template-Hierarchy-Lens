@@ -1,6 +1,6 @@
 {
   "name": "next-template-hierarchy-lens",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Visualize the template hierarchy in the Site Editor as a tree, with badges and a filter for customized templates.",
   "private": true,
   "license": "GPL-2.0-or-later",
