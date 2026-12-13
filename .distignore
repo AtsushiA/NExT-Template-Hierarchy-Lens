@@ -7,6 +7,7 @@
 .wp-env.override.json
 SPEC.md
 README.md
+README.en.md
 
 # Node
 node_modules
@@ -30,6 +31,9 @@ bin
 .husky
 playwright.config.ts
 
+# E2E request utils
+artifacts
+
 # wp-env / debug
 debug.log
 db.sql
@@ -39,3 +43,7 @@ db.sql
 test-results
 playwright-report
 blob-report
+
+# Git / release
+.git
+*.zip

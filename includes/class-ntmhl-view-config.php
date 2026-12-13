@@ -55,23 +55,49 @@ final class NTMHL_View_Config {
 			return $data;
 		}
 
-		$data->merge(
-			array(
-				'default_view' => array(
-					// A list of names merges by value: this appends the field.
-					'fields' => array( NTMHL_Entity_Fields::STATUS_FIELD ),
-				),
-				// A list of views merges by slug: these are appended after the
-				// views of core.
-				'view_list'    => array(
-					self::customized_view(),
-					self::tree_view(),
-				),
+		$patch = array(
+			'default_view' => array(
+				// A list of names merges by value: this appends the field.
+				'fields' => array( NTMHL_Entity_Fields::STATUS_FIELD ),
 			),
-			self::SCHEMA_VERSION
 		);
 
+		$views = self::enabled_views();
+		if ( array() !== $views ) {
+			// A list of views merges by slug: these are appended after the
+			// views of core.
+			$patch['view_list'] = $views;
+		}
+
+		$data->merge( $patch, self::SCHEMA_VERSION );
+
 		return $data;
+	}
+
+	/**
+	 * Returns the views to add to the sidebar, in sidebar order. The
+	 * `ntmhl_enabled_views` filter can leave some of them out (SPEC 7.5).
+	 *
+	 * @return array[]
+	 */
+	public static function enabled_views() {
+		$views = array(
+			self::CUSTOMIZED_VIEW => self::customized_view(),
+			self::TREE_VIEW       => self::tree_view(),
+		);
+
+		/**
+		 * Filters the views the plugin adds to the sidebar of templates.
+		 *
+		 * @param string[] $slugs Slugs of the views: `ntmhl-customized`, `ntmhl-tree`.
+		 */
+		$slugs = apply_filters( 'ntmhl_enabled_views', array_keys( $views ) );
+		if ( ! is_array( $slugs ) ) {
+			return array_values( $views );
+		}
+
+		// Only known slugs, in the order of the sidebar.
+		return array_values( array_intersect_key( $views, array_flip( array_filter( $slugs, 'is_string' ) ) ) );
 	}
 
 	/**

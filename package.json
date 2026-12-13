@@ -8,14 +8,19 @@
     "env:start": "wp-env start",
     "env:stop": "wp-env stop",
     "test:php:unit": "composer run test:unit",
-    "test:php:integration": "wp-env run tests-cli --env-cwd=wp-content/plugins/NExT-template-hierarchy-lens vendor/bin/phpunit --testsuite integration --bootstrap=tests/phpunit/bootstrap.php",
+    "test:php:integration": "wp-env run tests-cli --env-cwd=wp-content/plugins/NExT-template-hierarchy-lens env WORDPRESS_TABLE_PREFIX=wptests_ vendor/bin/phpunit --testsuite integration --bootstrap=tests/phpunit/bootstrap.php",
     "lint:php": "composer run phpcs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "lint-staged": {
     "*.php": "composer run phpcs --"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.19.5",
+    "@wordpress/e2e-test-utils-playwright": "^3.4.0",
     "@wordpress/env": "^10.39.0",
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0"

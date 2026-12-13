@@ -187,6 +187,45 @@ final class EntityFieldsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The `ntmhl_enabled_views` filter leaves views out; anything but an
+	 * array keeps both, and unknown slugs are ignored (SPEC 7.5).
+	 *
+	 * @dataProvider data_enabled_views
+	 *
+	 * @param mixed    $filtered Value returned by the filter.
+	 * @param string[] $expected Slugs of the views of the plugin.
+	 */
+	public function test_enabled_views_filter( $filtered, array $expected ) {
+		$filter = static function () use ( $filtered ) {
+			return $filtered;
+		};
+		add_filter( 'ntmhl_enabled_views', $filter );
+
+		$slugs = array_keys( $this->get_view_list() );
+
+		remove_filter( 'ntmhl_enabled_views', $filter );
+
+		$this->assertSame( $expected, array_values( array_intersect( $slugs, array( 'ntmhl-customized', 'ntmhl-tree' ) ) ) );
+		// The default view keeps the status field either way.
+		$this->assertContains( 'ntmhl_status', wp_get_entity_view_config( 'postType', 'wp_template' )['default_view']['fields'] );
+	}
+
+	/**
+	 * Values of the `ntmhl_enabled_views` filter.
+	 *
+	 * @return array[]
+	 */
+	public static function data_enabled_views() {
+		return array(
+			'tree only'      => array( array( 'ntmhl-tree' ), array( 'ntmhl-tree' ) ),
+			'reversed order' => array( array( 'ntmhl-tree', 'ntmhl-customized' ), array( 'ntmhl-customized', 'ntmhl-tree' ) ),
+			'none'           => array( array(), array() ),
+			'unknown slug'   => array( array( 'all', 'ntmhl-customized', 42 ), array( 'ntmhl-customized' ) ),
+			'not an array'   => array( 'ntmhl-tree', array( 'ntmhl-customized', 'ntmhl-tree' ) ),
+		);
+	}
+
+	/**
 	 * The view of edited templates has a locked filter on both edited
 	 * statuses (F2).
 	 */

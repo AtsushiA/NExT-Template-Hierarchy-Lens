@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 文書バージョン | 0.6 |
+| 文書バージョン | 0.7 |
 | 更新日 | 2026-12-13 |
 | ステータス | v1 の仕様が確定（決定内容は「12. 決定事項」）。v2・v3 の範囲は「10. ロードマップ」 |
 | 検証環境 | Local `test-ai`（管理画面 http://test-ai.local/wp-admin/ ／テンプレート一覧 `site-editor.php?p=/template`）／WordPress 7.2／PHP 8.3／テーマ unitone 28.9.4（ブロックテーマ） |
@@ -410,7 +410,7 @@ add_filter( 'get_entity_view_config_posttype_wp_template', function ( $data ) {
 | `ntmhl_template_status` | filter | `string $status, array $template_data` | 編集状態の判定を上書きする |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | タクソノミーを配置する投稿タイプを決める（共有タクソノミー向け） |
 | `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom`<br>`$placement`：`group`、`parent`、`weight`（兄弟間の順序）、`taxonomy` | グループ・親・並び順を個別に上書きする。祖先の計算にも適用されるので、親を変えると子孫の深さと順序も変わる。型が合わない値は元の値に戻す |
-| `ntmhl_enabled_views` | filter | `string[] $views`（初期値：`['ntmhl-customized','ntmhl-tree']`） | 追加するサイドバービューを減らす |
+| `ntmhl_enabled_views` | filter | `string[] $views`（初期値：`['ntmhl-customized','ntmhl-tree']`） | 追加するサイドバービューを減らす。知らないスラッグは無視し、並び順は常に「編集済み → テンプレート階層」。配列以外を返したときは両方を追加する。`default_view` への `ntmhl_status` の追加は止めない |
 
 ### 7.6 ファイル構成
 
@@ -430,8 +430,16 @@ languages/                           … .pot、ja の .po / .mo、script module
 tests/phpunit/                       … Unit（Brain Monkey）と Integration（wp-env の tests-cli）
 tests/e2e/plugins/ntmhl-e2e-fixtures.php … E2E・手動確認用の投稿タイプとタクソノミー（9.2）。wp-env の両環境に配置し、初期状態は無効
 tests/e2e/fixtures/create-templates.php  … 「5.4」の例のテンプレートを作る WP-CLI スクリプト（wp eval-file）
-readme.txt  README.md  SPEC.md
+tests/e2e/global-setup.ts            … tests 環境に HTTP でログインし、ブラウザ用のセッションを保存する
+tests/e2e/template-hierarchy.spec.ts … E2E（9.2）
+playwright.config.ts                 … tests 環境の URL：WP_BASE_URL → .wp-env.override.json の testsPort → 8889
+.github/workflows/ci.yml             … phpcs、PHPUnit、Plugin Check、E2E
+.github/workflows/release.yml        … タグ（x.y.z）で zip を作り、GitHub Release に添付
+README.md  README.en.md  SPEC.md
 ```
+
+- 配布は GitHub Releases で行い、WordPress.org には公開しない。そのため `readme.txt` は作らず、ほかの NExT プラグインと同じく `README.md`（日本語）と `README.en.md`（英語）を置く。
+- 配布用 zip は `.distignore` に書いたファイルを除いたもの。実行時の Composer／npm の依存もビルド工程もないので、zip の中身は PHP・JS・CSS・翻訳ファイルだけになる。
 
 - 開発基盤はほかの NExT プラグインと揃える：`@wordpress/env`、phpcs（WordPress Coding Standards）、PHPUnit、Playwright、husky + lint-staged。
 - script module はビルドせず、素の ES モジュールとして書く。JSX は使わず `window.wp.element.createElement` で描画し、`window.wp.*` は描画時に参照する（エディターが読み込み済みのため）。ビルド工程がないので R5 は発生しない。
@@ -465,8 +473,13 @@ readme.txt  README.md  SPEC.md
   - 存在しない祖先（深さとパンくず）
   - 並び替え用のキーの順序が「5.4」の表示例と一致すること
 - フォールバック：検証環境で確認した `get_template_hierarchy()` の結果（例：`single-my-cpt-foo > single-my-cpt > single > singular > index`）と、次点テンプレートが一致すること。
+- Integration テストは wp-env の tests 環境で、テーブル接頭辞 `wptests_` を指定して実行する（`npm run test:php:integration`）。wp-env はサイトも PHPUnit も接頭辞 `wp_` を使うので、指定しないと PHPUnit の初期化で E2E 用のサイト（プラグインの有効化、テーマ）が消える。
+- CI では `bin/install-wp-tests.sh` と MySQL サービスで、WordPress latest × PHP 8.3／8.4 と nightly（失敗しても CI は止めない。R1 の早期検知用）を実行する。7.2 より前のバージョンは対象外なので、「1 世代前」の行列は組まない。
 
 ### 9.2 E2E（Playwright／wp-env、テーマは Twenty Twenty-Five）
+
+- `tests/e2e/template-hierarchy.spec.ts`。開始時にプラグインとテスト用プラグインを有効化し、テーマを Twenty Twenty-Five に切り替え、`single` を編集済みに、「5.4」の 5 件をユーザー作成として REST で作る。終了時にテンプレートを消し、テーマを元に戻す。各テストの前にユーザーの表示設定（preferences）をリセットする。
+- ログインは `RequestUtils.setupRest()`（HTTP でログインしてセッションを保存）で行う。ログイン画面への入力は WP 7.2 で安定しなかったため使わない。
 
 - テスト用のプラグイン `tests/e2e/plugins/ntmhl-e2e-fixtures.php` で、`news`（アーカイブあり）、`genre`（news 専用）、`event`・`product`・`shop`（アーカイブなし）、`area`（post・news・event・product・shop の 5 つに紐づく）を登録する。
   - `.wp-env.json` の `mappings` で両環境の `wp-content/plugins/` に置き、E2E の中で有効化する（mu-plugin にすると PHPUnit の Integration テストにも読み込まれてしまうため）。
@@ -520,7 +533,7 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 | R4 | `merge()` で追加したビューがサイドバーのどの位置に入るかは、実装時に確認が必要。 | **解消（M2）**：`WP_View_Config_Data::merge_list_by_identity()` は新しい要素を末尾に追加する。追加ビューは作成者別ビューの後ろに並ぶ。並べ替えるには `replace()` が必要になるが、コアの今後の追加を引き継げなくなるので使わない。 |
 | R5 | script module のビルドで、クラシックパッケージ（`wp-element` など）への依存を扱えるか。 | **解消（M2）**：ビルドしない素の ES モジュールにし、`window.wp.*` を描画時に参照する形にした。test-ai の実画面で読み込みと描画を確認済み。 |
 | R6 | 独自の `titleField`（`ntmhl_tree`）にした場合も、行をクリックしてエディターを開けるか。 | **解消（M3）**：テーブルはどの `titleField` でもクリック可能なラッパーで包むので、`ntmhl_tree` の行をクリックするとエディターが開く。実画面で確認済み。 |
-| R7 | 論理ツリーと実際のフォールバック順が違うため、誤解される可能性がある。 | F4（次点テンプレート）と readme で説明する。 |
+| R7 | 論理ツリーと実際のフォールバック順が違うため、誤解される可能性がある。 | F4（次点テンプレート）と README（「テンプレート階層ツリーの考え方」）で説明する。 |
 
 ---
 
@@ -545,7 +558,7 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 | M1 | 編集状態の判定、ツリーの計算、REST フィールド | 9.1 の PHPUnit がすべて通る |
 | M2 | Entity Fields と script module（バッジ、フィルター） | F1・F2 のフィルターが動く。R5 の確認が済む。**完了（2026-12-13）**：日本語訳も前倒しで同梱。R6 は `ntmhl_tree` が必要なので M3 で確認する |
 | M3 | ビュー設定（「編集済み」と「テンプレート階層」）、ツリーの描画 | F2 のビューと F3 が動く。**完了（2026-12-13）**：F4（次点）も前倒しで実装。R6 解消、R2 の挙動を確認 |
-| M4 | E2E、CI（GitHub Actions）、readme | 9.2・9.3 がすべて通る → 0.1.0（v1）をリリース |
+| M4 | E2E、CI（GitHub Actions）、README | 9.2・9.3 がすべて通る → 0.1.0（v1）をリリース。**実装完了（2026-12-13）**：E2E 7 件、Plugin Check（エラーなし）、`ntmhl_enabled_views` の実装漏れを追加。main へのマージとタグ付けが残り |
 
 v2（F5）と v3（独立画面）のマイルストーンは、それぞれの着手時に追加する。
 
@@ -561,3 +574,4 @@ v2（F5）と v3（独立画面）のマイルストーンは、それぞれの�
 | 0.4 | 2026-12-13 | M1 の実装に合わせて更新：スラッグ解析でコアと解釈が分かれる場合の扱い（5.3）、`_fields` 指定時とキャッシュ破棄の扱い（7.2）、`ntmhl_template_node` の引数（7.5）、`class-ntmhl-site-context.php` の追加（7.6） |
 | 0.5 | 2026-12-13 | M2 の実装に合わせて更新：script module をビルドなしの ES モジュールに変更（7.1・7.6、R5 解消）、`ntmhl_status` を主要フィルターに（7.3）、R4 解消、`render`・`sort` の引数の制約を追記（7.1） |
 | 0.6 | 2026-12-13 | M3 の実装に合わせて更新：ツリーの折り返しとパンくずの表示範囲（F3 の 2）、`showDescription`（F3 の 1）、F4 の表示（スラッグのみ、ツールチップの文言）、フィールドの `readOnly`・`enableHiding` とグループの並び順の仕組み（7.3）、ビューの重ね方（7.4）、E2E 用の fixture（7.6・9.2）。R6 解消、R2 を確認済みの挙動で更新。M4 から F4 を外した |
+| 0.7 | 2026-12-13 | M4 の実装に合わせて更新：`ntmhl_enabled_views` の挙動（7.5）、E2E・CI・リリースのファイルと配布方針（GitHub Releases、README.md／README.en.md、7.6）、Integration テストのテーブル接頭辞と CI の行列（9.1）、E2E の手順（9.2） |

@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  phpcs:
+    name: phpcs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+      - run: composer install --no-interaction
+      - run: composer run phpcs
+
+  phpunit:
+    name: "PHPUnit (WP ${{ matrix.wp }} / PHP ${{ matrix.php }})"
+    runs-on: ubuntu-latest
+    # The nightly build of WordPress warns early about changes of the APIs
+    # the plugin relies on (SPEC R1), without failing the build.
+    continue-on-error: ${{ matrix.experimental }}
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          # No MYSQL_DATABASE: install-wp-tests.sh creates it. With an
+          # existing database it would wait for an answer and stall CI.
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    strategy:
+      fail-fast: false
+      matrix:
+        # The plugin requires WordPress 7.2 (Entity Fields API): there is no
+        # previous version to test against yet.
+        include:
+          - wp: latest
+            php: '8.3'
+            experimental: false
+          - wp: latest
+            php: '8.4'
+            experimental: false
+          - wp: nightly
+            php: '8.3'
+            experimental: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer
+          extensions: mysqli
+      - name: Install Composer dependencies
+        run: composer install --no-interaction
+      - name: Install WordPress test suite
+        # Arguments: <db-name> <db-user> <db-pass> <db-host> <wp-version>
+        run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ matrix.wp }}
+      # Unit tests do not load WordPress (Brain Monkey): run them apart from
+      # the integration tests, which do.
+      - name: Run unit tests
+        run: vendor/bin/phpunit --testsuite unit
+      - name: Run integration tests
+        env:
+          WP_TESTS_DIR: /tmp/wordpress-tests-lib
+        run: vendor/bin/phpunit --testsuite integration --bootstrap tests/phpunit/bootstrap.php
+
+  plugin-check:
+    name: Plugin Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: wordpress/plugin-check-action@v1
+        with:
+          # The checkout directory (NExT-Template-Hierarchy-Lens) is not the
+          # slug (= text domain).
+          slug: next-template-hierarchy-lens
+          exclude-directories: 'vendor,tests,node_modules,bin,artifacts'
+          # Distributed with GitHub releases, not on WordPress.org.
+          categories: |
+            general
+            performance
+            accessibility
+            security
+
+  e2e:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium --with-deps
+      - name: Start wp-env
+        # The files mapped by .wp-env.json must exist, or Docker mounts them
+        # as directories.
+        run: |
+          touch debug.log db.sql
+          npx wp-env start
+      - name: Run E2E tests
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
