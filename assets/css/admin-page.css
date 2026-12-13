@@ -1,0 +1,95 @@
+/**
+ * Template hierarchy screen of NExT Template Hierarchy Lens
+ * (Appearance > Template hierarchy). Badges and tree nodes come from
+ * template-fields.css.
+ */
+
+.ntmhl-hierarchy__description {
+	margin: 12px 0 0;
+	color: #50575e;
+}
+
+/* Mode links on the left, missing templates on the right. */
+.ntmhl-hierarchy__nav {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 4px 16px;
+	margin: 8px 0 0;
+}
+
+.ntmhl-hierarchy__nav .subsubsub {
+	float: none;
+	margin: 0;
+}
+
+.ntmhl-hierarchy__toggle {
+	margin: 0;
+	font-size: 13px;
+}
+
+.ntmhl-hierarchy__count {
+	margin: 8px 0;
+	color: #50575e;
+}
+
+.ntmhl-hierarchy__table .column-template {
+	width: 60%;
+}
+
+.ntmhl-hierarchy__table .column-status {
+	width: 15%;
+}
+
+.ntmhl-hierarchy__table tbody td {
+	border-top: 1px solid #f0f0f1;
+	vertical-align: middle;
+}
+
+/* Heading of a group of the logical tree. */
+.ntmhl-hierarchy__table .ntmhl-hierarchy__group th {
+	padding-top: 16px;
+	border-top: 1px solid #c3c4c7;
+	background: #f6f7f7;
+	font-weight: 600;
+}
+
+.ntmhl-hierarchy__table tbody:first-of-type .ntmhl-hierarchy__group th {
+	border-top: 0;
+}
+
+.ntmhl-hierarchy__table .ntmhl-tree__title {
+	font-weight: 500;
+}
+
+/* Templates that do not exist: muted, with a label. */
+.ntmhl-hierarchy__row.is-missing .ntmhl-tree__title {
+	color: #757575;
+	font-weight: 400;
+}
+
+.ntmhl-hierarchy__missing {
+	display: inline-flex;
+	align-items: center;
+	box-sizing: border-box;
+	min-height: 20px;
+	padding: 0 8px;
+	border: 1px dashed #949494;
+	border-radius: 2px;
+	color: #757575;
+	font-size: 12px;
+	line-height: 18px;
+	white-space: nowrap;
+}
+
+@media screen and (max-width: 782px) {
+	.ntmhl-hierarchy__table .column-template {
+		width: auto;
+	}
+
+	.ntmhl-hierarchy__table .column-status,
+	.ntmhl-hierarchy__table .column-uses {
+		width: 30%;
+	}
+}

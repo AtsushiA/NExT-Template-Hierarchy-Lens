@@ -10,9 +10,9 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-13T13:27:44+00:00\n"
+"POT-Creation-Date: 2026-12-13T14:46:33+00:00\n"
 "Project-Id-Version: NExT Template Hierarchy Lens 0.2.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/next-template-hierarchy-lens\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/NExT-template-hierarchy-lens\n"
 "X-Domain: next-template-hierarchy-lens\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -41,10 +41,111 @@ msgstr ""
 msgid "https://next-season.net"
 msgstr ""
 
+#: includes/class-ntmhl-admin-page.php:73
+#: includes/class-ntmhl-admin-page.php:74
+#: includes/class-ntmhl-admin-page.php:196
 #: includes/class-ntmhl-entity-fields.php:106
 #: includes/class-ntmhl-view-config.php:166
 msgid "Template hierarchy"
 msgstr "テンプレート階層"
+
+#: includes/class-ntmhl-admin-page.php:198
+msgid "Open in the Site Editor"
+msgstr "サイトエディターで開く"
+
+#: includes/class-ntmhl-admin-page.php:205
+msgid "Templates are arranged in the order WordPress uses them instead of a template that does not exist."
+msgstr "テンプレートがないときに WordPress が代わりに使う順で並べています。"
+
+#: includes/class-ntmhl-admin-page.php:206
+msgid "Templates are arranged by the post type and the screen they are for."
+msgstr "どの投稿タイプの、どの画面用のテンプレートかで並べています。"
+
+#: includes/class-ntmhl-admin-page.php:227
+msgid "Logical tree"
+msgstr "論理ツリー"
+
+#: includes/class-ntmhl-admin-page.php:228
+msgid "Fallback order"
+msgstr "フォールバック順"
+
+#: includes/class-ntmhl-admin-page.php:249
+msgid "Hide missing templates"
+msgstr "未作成を隠す"
+
+#: includes/class-ntmhl-admin-page.php:250
+msgid "Show missing templates"
+msgstr "未作成を表示"
+
+#. translators: 1: Number of templates. 2: Number of them that do not exist.
+#: includes/class-ntmhl-admin-page.php:277
+#, php-format
+msgid "%1$s template (%2$s not created)"
+msgid_plural "%1$s templates (%2$s not created)"
+msgstr[0] "テンプレート %1$s 件（うち未作成 %2$s 件）"
+
+#. translators: %s: Number of templates.
+#: includes/class-ntmhl-admin-page.php:283
+#, php-format
+msgid "%s template"
+msgid_plural "%s templates"
+msgstr[0] "テンプレート %s 件"
+
+#: includes/class-ntmhl-admin-page.php:299
+msgid "Template"
+msgstr "テンプレート"
+
+#: includes/class-ntmhl-admin-page.php:300
+#: includes/class-ntmhl-entity-fields.php:159
+msgid "Customization"
+msgstr "編集状態"
+
+#: includes/class-ntmhl-admin-page.php:301
+msgid "Used instead"
+msgstr "代わりに使われるテンプレート"
+
+#: includes/class-ntmhl-admin-page.php:327
+msgid "No templates found."
+msgstr "テンプレートが見つかりません。"
+
+#. translators: %d: Level in the template hierarchy, 1 for the top.
+#: includes/class-ntmhl-admin-page.php:370
+#: assets/js/template-fields.js:265
+#, js-format,php-format
+msgid "Hierarchy level %d"
+msgstr "階層レベル %d"
+
+#: includes/class-ntmhl-admin-page.php:388
+msgid "Not created"
+msgstr "未作成"
+
+#. translators: Separator of a list of post types, e.g. "Posts, News".
+#: includes/class-ntmhl-admin-page.php:429
+#: assets/js/template-fields.js:194
+msgid ", "
+msgstr "・"
+
+#. translators: 1: Post types, e.g. "Posts, News, Events". 2: Number of other post types.
+#: includes/class-ntmhl-admin-page.php:437
+#: assets/js/template-fields.js:203
+#, js-format,php-format
+msgid "%1$s and %2$d more"
+msgid_plural "%1$s and %2$d more"
+msgstr[0] "%1$s ほか %2$d 件"
+
+#. translators: %s: Post types a taxonomy belongs to, e.g. "Posts, News".
+#: includes/class-ntmhl-admin-page.php:449
+#: assets/js/template-fields.js:222
+#, js-format,php-format
+msgid "Related: %s"
+msgstr "関連：%s"
+
+#. translators: %s: Templates in the order WordPress looks for them, e.g. "taxonomy-genre ✓ › taxonomy ✗ › archive ✓".
+#: includes/class-ntmhl-admin-page.php:500
+#: assets/js/template-fields.js:360
+#, js-format,php-format
+msgid "Order of use (✓ exists, ✗ not created): %s"
+msgstr "使われる順（✓ あり、✗ 未作成）：%s"
 
 #: includes/class-ntmhl-entity-fields.php:117
 msgid "Group"
@@ -57,10 +158,6 @@ msgstr "次点"
 #: includes/class-ntmhl-entity-fields.php:130
 msgid "The template WordPress uses instead when this one does not exist."
 msgstr "このテンプレートがない場合に、WordPress が代わりに使うテンプレート。"
-
-#: includes/class-ntmhl-entity-fields.php:159
-msgid "Customization"
-msgstr "編集状態"
 
 #: includes/class-ntmhl-entity-fields.php:179
 msgid "Unchanged (theme)"
@@ -109,56 +206,38 @@ msgstr "%1$s（%2$s）"
 msgid "Other"
 msgstr "その他"
 
-#: includes/class-ntmhl-plugin.php:67
+#: includes/class-ntmhl-plugin.php:68
 msgid "NExT Template Hierarchy Lens requires WordPress 7.2 or later. The plugin does nothing on this site until WordPress is updated."
 msgstr "NExT Template Hierarchy Lens には WordPress 7.2 以上が必要です。WordPress を更新するまで、このサイトではプラグインは何も行いません。"
 
-#: includes/class-ntmhl-rest.php:201
+#: includes/class-ntmhl-rest.php:173
 msgid "Customization status, added by NExT Template Hierarchy Lens."
 msgstr "NExT Template Hierarchy Lens が追加する編集状態。"
 
-#: includes/class-ntmhl-rest.php:226
+#: includes/class-ntmhl-rest.php:198
 msgid "Customization status and position in the template hierarchy, added by NExT Template Hierarchy Lens."
 msgstr "NExT Template Hierarchy Lens が追加する、編集状態とテンプレート階層上の位置。"
 
+#. translators: %s: Post type label, e.g. "News".
+#: includes/class-ntmhl-template-tree.php:443
+#, php-format
+msgid "Archive: %s"
+msgstr "アーカイブ：%s"
+
+#. translators: %s: Singular post type label, e.g. "News item".
+#: includes/class-ntmhl-template-tree.php:453
+#, php-format
+msgid "Single item: %s"
+msgstr "個別：%s"
+
 #. translators: %s: Date and time of the last change.
-#: assets/js/template-fields.js:128
+#: assets/js/template-fields.js:129
 #, js-format
 msgid "Last modified: %s"
 msgstr "最終更新：%s"
 
-#. translators: Separator of a list of post types, e.g. "Posts, News".
-#: assets/js/template-fields.js:193
-msgid ", "
-msgstr "・"
-
-#. translators: 1: Post types, e.g. "Posts, News, Events". 2: Number of other post types.
-#: assets/js/template-fields.js:202
-#, js-format
-msgid "%1$s and %2$d more"
-msgid_plural "%1$s and %2$d more"
-msgstr[0] "%1$s ほか %2$d 件"
-
-#. translators: %s: Post types a taxonomy belongs to, e.g. "Posts, News".
-#: assets/js/template-fields.js:221
-#, js-format
-msgid "Related: %s"
-msgstr "関連：%s"
-
 #. translators: %s: Slug of a template that does not exist, e.g. "archive-news".
-#: assets/js/template-fields.js:246
+#: assets/js/template-fields.js:247
 #, js-format
 msgid "(not created) %s"
 msgstr "（未作成）%s"
-
-#. translators: %d: Level in the template hierarchy, 1 for the top.
-#: assets/js/template-fields.js:264
-#, js-format
-msgid "Hierarchy level %d"
-msgstr "階層レベル %d"
-
-#. translators: %s: Templates in the order WordPress looks for them, e.g. "taxonomy-genre ✓ › taxonomy ✗ › archive ✓".
-#: assets/js/template-fields.js:359
-#, js-format
-msgid "Order of use (✓ exists, ✗ not created): %s"
-msgstr "使われる順（✓ あり、✗ 未作成）：%s"

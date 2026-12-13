@@ -447,8 +447,10 @@ final class NTMHL_Template_Tree {
 		if ( 0 === strpos( $slug, 'single-' ) ) {
 			$post_type = $this->context->post_type( substr( $slug, 7 ) );
 			if ( null !== $post_type ) {
-				/* translators: %s: Post type label, e.g. "News". */
-				return sprintf( __( 'Single item: %s', 'next-template-hierarchy-lens' ), $post_type['label'] );
+				// As core names the template once created.
+				$label = isset( $post_type['singular_label'] ) && '' !== $post_type['singular_label'] ? $post_type['singular_label'] : $post_type['label'];
+				/* translators: %s: Singular post type label, e.g. "News item". */
+				return sprintf( __( 'Single item: %s', 'next-template-hierarchy-lens' ), $label );
 			}
 		}
 

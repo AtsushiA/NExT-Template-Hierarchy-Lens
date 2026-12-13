@@ -30,7 +30,10 @@ final class TemplateTreeTest extends WP_UnitTestCase {
 			array(
 				'public'      => true,
 				'has_archive' => true,
-				'label'       => 'News',
+				'labels'      => array(
+					'name'          => 'News',
+					'singular_name' => 'News item',
+				),
 			)
 		);
 		register_taxonomy(
@@ -107,6 +110,7 @@ final class TemplateTreeTest extends WP_UnitTestCase {
 
 		$this->assertFalse( $rows['archive-news']['exists'] );
 		$this->assertSame( 'Archive: News', $rows['archive-news']['title'] );
+		$this->assertSame( 'Single item: News item', $rows['single-news']['title'] );
 		$this->assertSame( 'archive-news', $rows['taxonomy-genre']['parent'] );
 
 		$types = get_default_block_template_types();

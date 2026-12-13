@@ -54,7 +54,8 @@ final class NTMHL_Site_Context {
 	/**
 	 * Constructor.
 	 *
-	 * @param array    $post_types     Viewable post types, `name => [ 'label' => string, 'has_archive' => bool ]`.
+	 * @param array    $post_types     Viewable post types, `name => [ 'label' => string, 'has_archive' => bool ]`,
+	 *                                 optionally with `singular_label`.
 	 * @param array    $taxonomies     Viewable taxonomies, `name => [ 'label' => string, 'object_types' => string[] ]`.
 	 * @param array    $templates      Existing templates, `slug => title` or `slug => [ 'title', 'id', 'is_custom',
 	 *                                 'source', 'origin', 'has_theme_file' ]`.
@@ -106,8 +107,9 @@ final class NTMHL_Site_Context {
 				continue;
 			}
 			$post_types[ $name ] = array(
-				'label'       => (string) $post_type->labels->name,
-				'has_archive' => 'post' === $name || ! empty( $post_type->has_archive ),
+				'label'          => (string) $post_type->labels->name,
+				'singular_label' => (string) $post_type->labels->singular_name,
+				'has_archive'    => 'post' === $name || ! empty( $post_type->has_archive ),
 			);
 		}
 
@@ -165,7 +167,7 @@ final class NTMHL_Site_Context {
 	 * Returns a viewable post type, or null.
 	 *
 	 * @param string $name Post type name.
-	 * @return array{label: string, has_archive: bool}|null
+	 * @return array{label: string, has_archive: bool, singular_label?: string}|null
 	 */
 	public function post_type( $name ) {
 		return isset( $this->post_types[ $name ] ) ? $this->post_types[ $name ] : null;
