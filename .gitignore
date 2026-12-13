@@ -1,0 +1,30 @@
+# Dependencies
+vendor/
+node_modules/
+
+# Build artifacts (コミット不要な場合はコメントアウトを外す)
+# build/
+
+# Release zip
+*.zip
+
+# wp-env
+.wp-env.override.json
+debug.log
+db.sql
+
+# Test cache / reports
+.phpunit.result.cache
+test-results/
+playwright-report/
+blob-report/
+tests/e2e/.auth/
+
+# IDE / Editor
+.claude/
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

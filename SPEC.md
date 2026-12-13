@@ -1,0 +1,538 @@
+# NExT Template Hierarchy Lens 仕様書
+
+| 項目 | 内容 |
+|---|---|
+| 文書バージョン | 0.3 |
+| 更新日 | 2026-12-13 |
+| ステータス | v1 の仕様が確定（決定内容は「12. 決定事項」）。v2・v3 の範囲は「10. ロードマップ」 |
+| 検証環境 | Local `test-ai`（管理画面 http://test-ai.local/wp-admin/ ／テンプレート一覧 `site-editor.php?p=/template`）／WordPress 7.2／PHP 8.3／テーマ unitone 28.9.4（ブロックテーマ） |
+
+---
+
+## 0. 基本情報
+
+| 項目 | 値 |
+|---|---|
+| プラグイン名称 | NExT Template Hierarchy Lens |
+| slug / text domain | `next-template-hierarchy-lens` |
+| メインファイル | `next-template-hierarchy-lens.php` |
+| 接頭辞 | 関数・フック・フィールド ID：`ntmhl_`／定数：`NTMHL_`／クラス：`NTMHL_`（例：`NTMHL_Hierarchy_Builder`）<br>※原案にあった短縮形 `nthl_` は採用しない（「12. 決定事項」Q4） |
+| 短い説明（英） | Visualize the template hierarchy in the Site Editor as a tree, with badges and a filter for customized templates. |
+| 短い説明（日） | サイトエディターでテンプレート階層をツリー表示し、編集済みテンプレートにバッジと絞り込みを追加します。 |
+| Requires at least | WordPress 7.2 |
+| Requires PHP | 7.4 |
+| License | GPL-2.0-or-later |
+| Author | NExT-Season（https://next-season.net） |
+
+開発時のディレクトリ名は `NExT-template-hierarchy-lens` とし、配布用 zip の中のディレクトリ名は slug と同じ `next-template-hierarchy-lens/` にする。
+
+---
+
+## 1. 背景と目的
+
+### 1.1 原案の要求（そのまま記載）
+
+- 編集されたテンプレートがわかるようにバッジをつける
+- 編集されたテンプレートだけを絞り込んで表示
+- テンプレートの階層をツリー状で把握できるようにしたい
+  - xxx アーカイブテンプレート
+  - xxx アーカイブに付与されたタクソノミーテンプレート
+
+### 1.2 現状（WP 7.2 のサイトエディター）の課題
+
+| # | 課題 | 詳細 |
+|---|---|---|
+| P1 | 編集済みかどうかが分からない | テーマのテンプレートをユーザーが編集しても、一覧の「作成者」にはテーマ名がそのまま表示される（`original_source = theme` になるため）。テーマファイルのままのテンプレートと見分けがつかない。 |
+| P2 | 編集済みだけを表示できない | 標準のサイドバーにあるのは「テンプレート一覧」と作成者ごとのビューだけで、編集状態で絞り込む手段がない。 |
+| P3 | 階層が見えない | 一覧はタイトル順のフラットなグリッドで表示される。「カスタム投稿タイプのアーカイブ」と「その投稿タイプのタクソノミーテンプレート」の関係や、テンプレートがないときにどのテンプレートが使われるか（フォールバック）が分からない。 |
+
+**実画面での確認結果（2026-12-13、http://test-ai.local/wp-admin/site-editor.php?p=/template）**
+
+- P1：編集済みの `home`・`single`（`source = custom`、`origin = theme`）も、未編集の 7 件と同じく作成者「unitone」（`original_source = theme`）と表示された。カード上で区別できない。
+- P2：サイドバーにあるのは「テンプレート一覧」と「unitone」の 2 つだけ。
+- 本書が使う REST ルート `/wp/v2/entity-fields`、`/wp/v2/view-config`、`/wp/v2/entity-actions` が存在する。
+- `wp_template` に登録済みのフィールドは `last_edited_date`、`author`、`default_comment_status`、`description`、`description_readonly`、`posts_page_title`、`posts_per_page`、`title`。`ntmhl_` で始まる ID と衝突しない。
+- レスポンスは `fields` と `script_modules` に分かれている（`script_modules` はモジュール ID と、それが担当するフィールド ID の対応）。7.3 の設計どおり、JS 部分をモジュールに分ける形で登録できる。
+- 標準ビュー：`grid`、20 件ずつ、タイトル昇順、表示フィールドは `author` のみ。
+
+### 1.3 目的（ゴール）
+
+- **G1**：編集済みのテンプレートを一覧上で一目で見分けられる（→ F1）
+- **G2**：編集済みのテンプレートだけをワンクリックで表示できる（→ F2）
+- **G3**：投稿タイプ → アーカイブ → タクソノミー → 個別スラッグ、という関係をツリーで把握できる（→ F3）
+
+### 1.4 非ゴール
+
+- テンプレートの作成・編集・削除・リセット（これらはコア機能をそのまま使う）
+- テーマファイルとの差分表示
+- クラシックテーマへの対応
+
+---
+
+## 2. 用語
+
+| 用語 | 定義 |
+|---|---|
+| テンプレート | `wp_template` のこと。テンプレートパーツ（`wp_template_part`）は「パーツ」と書いて区別する。 |
+| 編集状態 | テンプレートの出どころと編集の有無を表す値。`theme`／`plugin`／`customized`／`user` の 4 種類（判定は「4. F1」）。 |
+| 編集済み | DB に保存されているテンプレート。つまり編集状態が `customized` か `user` のもの。 |
+| 論理ツリー | 本プラグインが表示するツリー。「どのコンテンツのどの画面に使うテンプレートか」を基準に組み立てる（「5. 階層モデル」）。 |
+| フォールバックチェーン | コア関数 `get_template_hierarchy()` が返す実際の探索順。例：`taxonomy-genre-foo > taxonomy-genre > taxonomy > archive > index` |
+| 次点テンプレート | フォールバックチェーンの中で、自分より後ろにある最初の「存在するテンプレート」。そのテンプレートがなかった場合に実際に使われるもの。 |
+| グループ | 論理ツリーの最上位の区分（サイト全体／投稿／固定ページ／各カスタム投稿タイプ など）。 |
+
+---
+
+## 3. 動作環境・前提
+
+| 項目 | 内容 |
+|---|---|
+| WordPress | **7.2 以上**。7.2 で入った Entity Fields API（`wp_register_entity_fields()`、`wp_entity_fields_api_init`）、7.1 で入ったビュー設定フィルター（`get_entity_view_config_{kind}_{name}`）、`wp_set_script_module_translations()` を使う。 |
+| テーマ | ブロックテーマ（サイトエディターの「テンプレート」画面が使えるテーマ）。クラシックテーマでは何もしない。 |
+| 7.2 未満の場合 | `function_exists( 'wp_register_entity_fields' )` が false なら機能を一切登録せず、プラグイン画面に「WordPress 7.2 以上が必要です」と管理画面通知を出す。 |
+| 権限 | 独自の権限は追加しない。サイトエディターを使える権限（`edit_theme_options`）があることを前提にする。 |
+| データ保存 | オプションやメタなど、DB への書き込みは一切しない。無効化すればそのまま元の状態に戻る（`uninstall.php` は不要）。 |
+
+---
+
+## 4. 機能要件
+
+優先度：**Must**（v1 に必須）／**Should**（v1 で対応したい）／**Could**（余裕があれば）／**v2・v3**（将来の版で対応。「10. ロードマップ」）
+
+### F1. 編集状態バッジ【Must】
+
+#### 判定ルール
+
+REST レスポンスのプロパティ `source`／`origin`／`has_theme_file` から、上の行から順に判定する。
+
+| # | 条件 | 編集状態 | 表示 | 補足 |
+|---|---|---|---|---|
+| 1 | `source = theme` | `theme`（テーマ・未編集） | 表示なし | テーマファイルそのまま |
+| 2 | `source = plugin` | `plugin`（プラグイン・未編集） | 表示なし | `register_block_template()` で登録されたもの |
+| 3 | `source = custom` かつ `has_theme_file = true` | `customized` | **「編集済み」**バッジ | テーマのテンプレートを編集したもの。コアの「リセット」で元に戻せる。`origin` が空の古いデータもここに入る |
+| 4 | `source = custom` かつ `origin = plugin` | `customized` | **「編集済み」**バッジ | プラグインのテンプレートを編集したもの |
+| 5 | 上記以外の `source = custom` | `user`（ユーザー作成） | **「ユーザー作成」**バッジ | テーマにファイルがなく、ユーザーが新しく作ったもの。削除するとフォールバック先が使われる |
+
+- 判定は PHP 側で行い、フィルター `ntmhl_template_status` で上書きできるようにする（「7.5 フック」）。
+- 検証環境では `home` と `single` が #3（編集済み）、それ以外の 7 件が #1 に当たることを確認済み。
+
+#### 表示
+
+- 表示場所：サイトエディター ＞ テンプレート の一覧（グリッド／テーブル／リストのすべてのレイアウト）
+- 一覧に「編集状態」（`ntmhl_status`）というフィールドを追加し、デフォルトの表示フィールドに入れる。表示・非表示はユーザーが「表示オプション」で切り替えられる。
+- バッジのデザイン：
+  - 編集済み：管理画面のテーマカラー（`--wp-admin-theme-color`）の塗り
+  - ユーザー作成：中立色（グレー系）の塗り
+  - 未編集：何も表示しない（グリッドで全カードに「未編集」と出るとノイズになるため）
+- 【Should】バッジにマウスを乗せると「最終更新：YYYY-MM-DD HH:mm」をツールチップで表示する（`modified` を使う）。
+- 色だけに頼らず、必ずテキストのラベルを付ける。
+
+### F2. 編集済みテンプレートの絞り込み【Must】
+
+1. **フィルター**：`ntmhl_status` を DataViews のフィルターとして使えるようにする。
+   - 選択肢（`elements`）：未編集（テーマ）／未編集（プラグイン）／編集済み／ユーザー作成
+   - 演算子：`isAny`、`isNone`
+2. **サイドバーのビュー「編集済み」**（slug：`ntmhl-customized`）
+   - サイドバーの「テンプレート一覧」や作成者別ビューと同じ並びに追加する。
+   - ロックされたフィルター `ntmhl_status isAny [customized, user]` を適用する（ユーザーはこのフィルターを外せない）。ユーザーが新しく作ったテンプレート（`user`）も含める（「12. 決定事項」Q1）。
+   - URL：`site-editor.php?p=/template&activeView=ntmhl-customized`
+3. 件数バッジ（「編集済み (2)」のような表示）はコアのサイドバーが対応していないので出さない。
+
+### F3. テンプレート階層ツリー【Must】
+
+1. **サイドバーのビュー「テンプレート階層」**（slug：`ntmhl-tree`）を追加する。中身は次のビュー設定。
+
+   | 設定 | 値 | 意図 |
+   |---|---|---|
+   | `type` | `table` | 列を並べて見られるようにする |
+   | `titleField` | `ntmhl_tree` | 階層の深さに応じてインデントしたタイトルを出す |
+   | `groupBy` | `{ field: 'ntmhl_group', direction: 'asc', showLabel: false }` | 最上位のグループ（投稿タイプなど）を見出しにする |
+   | `sort` | `{ field: 'ntmhl_tree', direction: 'asc' }` | ツリーの順（深さ優先）で並べる |
+   | `fields` | `['ntmhl_status', 'ntmhl_fallback']` | 編集状態と次点テンプレート |
+   | `perPage` | `100` | グループがページをまたいで分かれないようにする |
+   | `showMedia` | `false` | プレビュー画像を出さない |
+
+2. **ツリー列（`ntmhl_tree`）の表示**
+   - 深さに応じてインデントし（1 階層あたり 1.25em）、深さが 1 以上なら先頭に「└」を付ける。
+   - 「テンプレートのタイトル」と「スラッグ（等幅フォント・淡色）」を並べて出す。
+   - 祖先のテンプレートが存在しないときは、パンくずの形で淡色表示する。例：`（未作成）archive-news ›`
+   - 行をクリックするとテンプレートエディターが開く（コアの一覧と同じ動き）。
+   - スクリーンリーダー向けに「階層レベル N」という視覚的に隠したテキストを付ける。
+3. 論理ツリーの組み立て方は「5. 階層モデル」で定義する。
+4. 検索（タイトルの検索）をしても、グループ見出しと深さの表示はそのまま残す。
+5. **共有タクソノミーの関連投稿タイプ名**（「12. 決定事項」Q3）
+   - 「共有タクソノミー」グループの節（`taxonomy-{tax}` と、その子の `taxonomy-{tax}-{term}`）には、そのタクソノミーが紐づく投稿タイプ名をスラッグの後ろに淡色で表示する。例：`関連：投稿・ニュース`
+   - 投稿タイプ名は各投稿タイプのラベル（`labels->name`）を使う。並び順は「投稿」を先頭にし、残りはラベル順。
+   - ほかのグループでは、グループ見出しで投稿タイプが分かるので表示しない。
+   - 投稿タイプが 4 つ以上あるときは、3 つまで表示して残りを「ほか N 件」とし、ツールチップで全件を表示する。
+
+### F4. 次点テンプレート（フォールバック先）の表示【Should】
+
+- 「次点」（`ntmhl_fallback`）というフィールドを追加する。「テンプレート階層」ビューでは表示し、その他のビューでは初期状態で非表示にする。
+- 表示内容：次点テンプレートのスラッグ。例：`taxonomy-genre` なら「次点：archive」
+- ツールチップでフォールバックチェーン全体を、存在するものとしないものを区別して表示する。例：`taxonomy-genre ✓ › taxonomy ✗ › archive ✓ › index ✓`
+- 目的：「論理ツリー」と「実際に使われる順」の違いを補うため（「5.1」）。ユーザー作成のテンプレートを削除したときに何が使われるかも、ここで分かる。
+
+### F5. テンプレートパーツへの対応【v2】
+
+v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 での内容は次のとおり。
+
+- `wp_template_part` にも `ntmhl_status` を登録し、バッジと絞り込み（F1・F2）を使えるようにする。判定ルールはテンプレートと同じ。
+- パーツの一覧のビューにも「編集済み」ビューを追加する。
+- パーツにはツリー（F3）を適用しない。パーツはコアがエリア（ヘッダー／フッターなど）ごとに分類しているため。
+
+---
+
+## 5. 階層モデル（論理ツリー）
+
+### 5.1 基本方針
+
+- ツリーは**「どの投稿タイプの、どの画面用のテンプレートか」を基準にした論理ツリー**とする。原案の要求である「xxx アーカイブ ＞ そのアーカイブに付与されたタクソノミー」を実現するため。
+- 親子関係はコアのフォールバックチェーン（`get_template_hierarchy()`）を土台にし、次の 2 点だけ付け替える。
+  1. タクソノミーのテンプレートは、そのタクソノミーが紐づく投稿タイプのアーカイブの下に置く。
+  2. 親がほかのグループに属する場合は、親を付けずにグループの直下に置く。
+- 実際のフォールバックでは `taxonomy-{tax}` の次は `taxonomy` → `archive` であり、`archive-{post_type}` ではない。この違いは F4（次点テンプレート）で補う。
+
+### 5.2 グループ
+
+| 順序 | キー | 見出し | 含まれるテンプレート |
+|---|---|---|---|
+| 10 | `site` | サイト全体 | `index`、`front-page`、`archive`、`singular`、`taxonomy`、`search`、`404`、`privacy-policy`、`attachment` |
+| 20 | `post` | 投稿 | `home`、`single`、`single-post*`、`category*`、`tag*`、`author*`、`date`、投稿だけに紐づくタクソノミー（`post_format` を含む） |
+| 30 | `page` | 固定ページ | `page`、`page-*` |
+| 40 | `pt:{name}` | {投稿タイプのラベル}（{name}） | `archive-{pt}`、`single-{pt}*`、その投稿タイプだけに紐づくタクソノミー。投稿タイプが複数ある場合はラベル順 |
+| 80 | `shared-tax` | 共有タクソノミー | 2 つ以上の投稿タイプに紐づくタクソノミー。各節に関連する投稿タイプ名を表示する（F3 の 5） |
+| 90 | `custom` | カスタムテンプレート | `is_custom = true` のもの（theme.json の `customTemplates`、ユーザーが作った任意のテンプレート） |
+| 99 | `other` | その他 | 上のどれにも当たらないもの（投稿タイプやタクソノミーが未登録のものを含む） |
+
+- 対象にする投稿タイプは `is_post_type_viewable()` が true のもので、`attachment` は除く。
+- 対象にするタクソノミーは `is_taxonomy_viewable()` が true のもの。
+
+### 5.3 親を決めるルール（上の行から順に判定）
+
+| # | スラッグのパターン | 親 | 補足 |
+|---|---|---|---|
+| 1 | `is_custom = true` | なし（`custom` グループの直下） | |
+| 2 | `site` グループのスラッグ | なし（グループの直下） | `site` グループは階層を作らずフラットに並べる |
+| 3 | `home`、`single` | なし（`post` グループの直下） | |
+| 4 | `category`、`tag`、`author`、`date` | `home` | 投稿のアーカイブとして扱う |
+| 5 | `category-*`、`tag-*`、`author-*` | `category`／`tag`／`author` | ID 形式（`category-12`）も同じ |
+| 6 | `single-post` | `single` | |
+| 7 | `single-post-*` | `single-post` | |
+| 8 | `page` | なし（`page` グループの直下） | |
+| 9 | `page-*` | `page` | |
+| 10 | `archive-{pt}` | なし（`pt:{pt}` グループの直下） | |
+| 11 | `single-{pt}` | なし（`pt:{pt}` グループの直下） | |
+| 12 | `single-{pt}-*` | `single-{pt}` | |
+| 13 | `taxonomy-{tax}`（{tax} が投稿だけに紐づく） | `home` | |
+| 14 | `taxonomy-{tax}`（{tax} がカスタム投稿タイプ 1 つだけに紐づく） | `archive-{pt}` | **原案の要求**。その投稿タイプが `has_archive = false` の場合はグループの直下 |
+| 15 | `taxonomy-{tax}`（{tax} が 2 つ以上の投稿タイプに紐づく） | なし（`shared-tax` グループの直下） | 関連する投稿タイプ名を表示する。フィルター `ntmhl_taxonomy_post_type` で代表の投稿タイプを決めれば、#13・#14 と同じ扱いにできる |
+| 16 | `taxonomy-{tax}-{term}` | `taxonomy-{tax}` | |
+| 17 | 上記以外 | なし（`other` グループの直下） | 例：投稿タイプやタクソノミーが登録されていない `archive-foo`、`single-foo` |
+
+- **スラッグの解析**：投稿タイプ名やタクソノミー名にはハイフンが入ることがある（例：`my-cpt`）。そのため、登録済みの名前と**最長一致**で照合する（例：`single-my-cpt-foo` は、`my-cpt` の個別スラッグ `foo` と解釈する）。これはコアの `get_template_hierarchy()` と同じ結果になる（検証済み）。
+- **同じ親を持つテンプレートの並び順**：アーカイブ系を先、シングル系を後にする。それ以外はスラッグのアルファベット順。`site` グループは表の記載順（`index` が先頭）。
+- **深さ**：存在しない祖先も数える。例：`archive-news` と `taxonomy-genre` がなくても、`taxonomy-genre-foo` の深さは 2。
+- **並び替え用のキー**：`{グループ順序}|{兄弟順序}:{祖先のスラッグ}|…|{兄弟順序}:{自分のスラッグ}` という文字列を作り、辞書順に並べれば深さ優先の順になるようにする。
+
+### 5.4 表示例
+
+投稿タイプ `news`（アーカイブあり）、`news` 専用のタクソノミー `genre`、`news` と `post` の両方に紐づくタクソノミー `area` があるサイトの例。
+
+```
+サイト全体
+  インデックス                index
+  アーカイブ                  archive
+  検索結果                    search
+  404                         404
+投稿
+  ブログホーム                home               [編集済み]
+    └ カテゴリー              category
+      └ お知らせ              category-news      [ユーザー作成]  次点: category
+  単一投稿                    single             [編集済み]
+ニュース（news）
+  ニュースアーカイブ          archive-news                       次点: archive
+    └ ジャンル                taxonomy-genre     [ユーザー作成]  次点: archive
+      └ ジャンル: 新製品      taxonomy-genre-new                 次点: taxonomy-genre
+  単一ニュース                single-news                        次点: single
+共有タクソノミー
+  地域                        taxonomy-area  関連：投稿・ニュース  次点: archive
+カスタムテンプレート
+  ブランク                    template-page-blank
+```
+
+祖先のテンプレートが存在しない場合（`archive-news` がない場合）は次のように表示する。
+
+```
+ニュース（news）
+    └（未作成）archive-news › ジャンル   taxonomy-genre   [ユーザー作成]
+```
+
+---
+
+## 6. 画面仕様
+
+### 6.1 サイドバー（サイトエディター ＞ テンプレート）
+
+```
+テンプレート
+  ▸ テンプレート一覧            （コア）
+  ▸ unitone                     （コア：作成者別。作成者の数だけ並ぶ）
+  ▸ 編集済み                    ← F2 で追加
+  ▸ テンプレート階層            ← F3 で追加
+```
+
+- 追加したビューの表示位置は、コアのビュー一覧の末尾を基本にする（`merge()` の挙動に依存するため、実装時に確認。「11. リスク」R4）。
+
+### 6.2 一覧（テンプレート一覧）
+
+- グリッドの各カードのタイトルの下に、作成者と並べてバッジを表示する。
+- テーブルでは「編集状態」列として表示する。
+
+---
+
+## 7. 技術設計
+
+### 7.1 構成
+
+```
+[PHP]
+ ├ register_rest_field( wp_template, 'ntmhl' )   ※ v2 で wp_template_part にも登録
+ │    └ 編集状態とツリーの情報を計算して REST レスポンスに追加する
+ ├ add_action( 'wp_entity_fields_api_init' )
+ │    └ wp_register_entity_fields( 'next-template-hierarchy-lens', 'postType', 'wp_template', [...], 'next-template-hierarchy-lens/fields' )
+ ├ add_filter( 'get_entity_view_config_posttype_wp_template', …, 20 )
+ │    └ $data->merge( [ 'view_list' => [ 編集済み, テンプレート階層 ], 'default_view' => … ], 1 )
+ ├ wp_register_script_module( 'next-template-hierarchy-lens/fields', … )
+ │    + wp_set_script_module_translations()
+ └ admin_enqueue_scripts（site-editor.php の画面だけ）→ バッジとツリーの CSS
+
+[JS: script module]
+ └ export default { ntmhl_status, ntmhl_tree, ntmhl_group, ntmhl_fallback }
+      各フィールドの getValue / render / sort（JS でしか書けない部分）だけを持つ
+```
+
+- 公開 API だけを使う。`unlock()` などの非公開 API や、コアの DOM の書き換えは使わない。
+- 計算（編集状態、ツリー、フォールバック）はすべて PHP で行う。JS は表示だけを担当する。
+- 表示する文字列（フィールドのラベル、選択肢のラベル、グループの見出し）は PHP で翻訳して渡す。JS で翻訳が必要なのは「（未作成）」「次点」「階層レベル」などのごく一部だけにする。
+
+### 7.2 REST フィールド `ntmhl`（`wp_template`）
+
+読み取り専用。`context`：`view`、`edit`。
+
+```jsonc
+{
+  "status": "customized",            // theme | plugin | customized | user
+  "group": { "key": "pt:news", "label": "ニュース（news）", "order": 40, "sort": "40:ニュース" },
+  "parent": "archive-news",          // 論理ツリー上の親のスラッグ。ない場合は null
+  "ancestors": [                     // ルート側から順に並べる
+    { "slug": "archive-news", "title": "ニュースアーカイブ", "exists": false }
+  ],
+  "depth": 1,
+  "sort_key": "40|010:archive-news|010:taxonomy-genre",
+  "related_post_types": [            // タクソノミー系テンプレートのときだけ値が入る。それ以外は []
+    { "name": "news", "label": "ニュース" }
+  ],
+  "fallback": {
+    "chain": [ { "slug": "taxonomy", "exists": false }, { "slug": "archive", "exists": true }, { "slug": "index", "exists": true } ],
+    "next": "archive"                // 次点テンプレート。ない場合は null
+  }
+}
+```
+
+- `related_post_types`：`taxonomy-*`、`category*`、`tag*` のとき、そのタクソノミーが紐づく投稿タイプ（`is_post_type_viewable()` が true のもの）を入れる。`label` は `labels->name`。並び順は投稿（`post`）を先頭にし、残りはラベル順。画面に表示するのは「共有タクソノミー」グループの節だけ（F3 の 5）。
+- v2 で `wp_template_part` に対応するときは、`status` だけを返す。
+- 「テンプレートが存在するか」の判定には `get_block_templates()` の結果を使う。リクエストごとに 1 回だけ呼び、結果を static 変数にキャッシュする。投稿タイプとタクソノミーの対応表も同じようにキャッシュする。
+
+### 7.3 Entity Fields の定義
+
+| ID | type | PHP 側（宣言） | JS 側（モジュール） |
+|---|---|---|---|
+| `ntmhl_status` | `text` | `label`：編集状態、`elements`：4 種類、`filterBy`：`{ operators: ['isAny','isNone'] }`、`enableSorting`：true | `getValue`：`item.ntmhl.status`、`render`：バッジ |
+| `ntmhl_tree` | `text` | `label`：テンプレート階層、`enableHiding`：false、`filterBy`：false | `getValue`：`item.ntmhl.sort_key`、`render`：インデント＋タイトル＋スラッグ（共有タクソノミーでは＋関連する投稿タイプ名） |
+| `ntmhl_group` | `text` | `label`：グループ、`filterBy`：false | `getValue`：`item.ntmhl.group.label`（グループ見出しにそのまま表示される）、`sort`：`group.sort` で比較 |
+| `ntmhl_fallback` | `text` | `label`：次点、`filterBy`：false | `getValue`：`item.ntmhl.fallback.next`、`render`：スラッグ＋チェーンのツールチップ |
+
+- origin（登録者）は `next-template-hierarchy-lens` にする。
+- フィールド ID は Entity Fields レジストリの中でほかのプラグインと衝突しないよう、必ず `ntmhl_` で始める。
+
+### 7.4 ビュー設定のパッチ
+
+```php
+add_filter( 'get_entity_view_config_posttype_wp_template', function ( $data ) {
+	$data->merge(
+		array(
+			'view_list' => array(
+				array(
+					'title' => __( 'Customized', 'next-template-hierarchy-lens' ),
+					'slug'  => 'ntmhl-customized',
+					'view'  => array(
+						'filters' => array(
+							array( 'field' => 'ntmhl_status', 'operator' => 'isAny', 'value' => array( 'customized', 'user' ), 'isLocked' => true ),
+						),
+					),
+				),
+				array(
+					'title' => __( 'Template hierarchy', 'next-template-hierarchy-lens' ),
+					'slug'  => 'ntmhl-tree',
+					'view'  => array( /* F3 の表のとおり */ ),
+				),
+			),
+		),
+		1
+	);
+	return $data;
+}, 20 );
+```
+
+- `default_view.fields` に `ntmhl_status` を追加するときも、コアの値を消さないように `merge()` を使う。
+
+### 7.5 開発者向けのフック
+
+| フック | 種類 | 引数 | 用途 |
+|---|---|---|---|
+| `ntmhl_template_status` | filter | `string $status, array $template_data` | 編集状態の判定を上書きする |
+| `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | タクソノミーを配置する投稿タイプを決める（共有タクソノミー向け） |
+| `ntmhl_template_node` | filter | `array $node, string $slug, array $template_data` | グループ・親・並び順を個別に上書きする |
+| `ntmhl_enabled_views` | filter | `string[] $views`（初期値：`['ntmhl-customized','ntmhl-tree']`） | 追加するサイドバービューを減らす |
+
+### 7.6 ファイル構成
+
+```
+next-template-hierarchy-lens.php     … プラグインヘッダー、バージョン確認、起動処理
+includes/
+  class-ntmhl-plugin.php             … フックの登録
+  class-ntmhl-status-resolver.php    … 編集状態の判定（F1）
+  class-ntmhl-hierarchy-builder.php  … 論理ツリーとフォールバックの計算（5 章）
+  class-ntmhl-rest.php               … REST フィールド `ntmhl`
+  class-ntmhl-entity-fields.php      … Entity Fields の登録
+  class-ntmhl-view-config.php        … ビュー設定のパッチ
+src/fields/index.js                  … script module（各フィールドの getValue / render / sort）
+src/fields/style.scss                … バッジとツリーのスタイル
+build/                               … ビルド結果
+languages/                           … ja の .po / .mo / JS 用 JSON
+tests/phpunit/  tests/e2e/
+readme.txt  README.md  SPEC.md
+```
+
+- 開発基盤はほかの NExT プラグインと揃える：`@wordpress/scripts`、`@wordpress/env`、phpcs（WordPress Coding Standards）、PHPUnit、Playwright、husky + lint-staged。
+- script module からは、コアの `core-fields` と同じように `window.wp.element` などのクラシックスクリプトのグローバルを参照する。`wp-scripts` のモジュールビルドでクラシックパッケージを外部依存として扱えない場合は、esbuild などで個別に外部指定する（「11. リスク」R5）。
+
+---
+
+## 8. 非機能要件
+
+| 区分 | 要件 |
+|---|---|
+| 性能 | REST フィールドの計算は O(n)。テンプレート 200 件で処理時間の増加が 50ms 以内を目標にする。`get_block_templates()` の追加呼び出しはリクエストごとに 1 回まで。永続キャッシュは使わない（テンプレートの変更をすぐ反映するため）。 |
+| セキュリティ | 読み取り専用で、新しいエンドポイントは追加しない。公開範囲はコアのテンプレート REST の権限に従う（`edit_posts` を持つユーザーも読める）。追加する情報はスラッグと状態だけで、機密性は低い。描画は React のテキストノードだけで行い、`dangerouslySetInnerHTML` は使わない。 |
+| i18n | すべての文字列を翻訳できるようにする。日本語訳を同梱する。JS は `wp_set_script_module_translations()` で翻訳する。 |
+| アクセシビリティ | バッジは必ずテキスト付きにする。ツリーの深さはスクリーンリーダーで読めるようにする。コントラスト比は 4.5:1 以上にする。 |
+| 互換性 | コアのビューやフィールドを削除・上書きしない（追加だけ）。プラグインを無効化すると追加したビューとフィールドが消えるだけで、ほかに影響を残さない。 |
+| コーディング規約 | WordPress Coding Standards（phpcs）に従う。PHP 7.4 で文法エラーにならないこと。 |
+
+---
+
+## 9. テスト計画
+
+### 9.1 PHPUnit
+
+- 編集状態の判定：「F1」の判定ルール 5 パターンと、`origin` が空の古いデータ。
+- ツリーの組み立て：
+  - 「5.3」の各ルール（#1〜#17）
+  - ハイフンを含む投稿タイプ（`my-cpt`）の最長一致
+  - 共有タクソノミー、`has_archive = false`、未登録の投稿タイプ
+  - `related_post_types` の中身と並び順（投稿が先頭、残りはラベル順）
+  - 存在しない祖先（深さとパンくず）
+  - 並び替え用のキーの順序が「5.4」の表示例と一致すること
+- フォールバック：検証環境で確認した `get_template_hierarchy()` の結果（例：`single-my-cpt-foo > single-my-cpt > single > singular > index`）と、次点テンプレートが一致すること。
+
+### 9.2 E2E（Playwright／wp-env、テーマは Twenty Twenty-Five）
+
+- テスト用の mu-plugin で、`news`（アーカイブあり）、`genre`（news 専用）、`area`（news と post に紐づく）、`my-cpt`、`no-archive`（アーカイブなし）を登録する。
+- REST でテンプレートを編集・作成してから、次の点を確認する。
+  1. バッジ（編集済み／ユーザー作成）が表示される
+  2. 「編集済み」ビューに対象のテンプレートだけが出る
+  3. フィルターの `isAny`／`isNone` が効く
+  4. 「テンプレート階層」ビューのグループ・順序・インデントが正しい
+  5. 「共有タクソノミー」グループの `taxonomy-area` に「関連：投稿・ニュース」と表示される
+  6. 行をクリックするとエディターが開く
+
+### 9.3 手動確認（Local `test-ai`、unitone）
+
+- 「編集済み」ビューに `home` と `single` の 2 件だけが出ること。
+- 「テンプレート階層」ビューで `template-page-blank` と `template-page-header-footer` が「カスタムテンプレート」グループに入ること。
+
+---
+
+## 10. ロードマップとスコープ外
+
+### 10.1 ロードマップ
+
+| 版 | 内容 |
+|---|---|
+| **v1** | F1 編集状態バッジ、F2 編集済みの絞り込み、F3 テンプレート階層ツリー（共有タクソノミーの関連投稿タイプ名を含む）、F4 次点テンプレート。対象は `wp_template` のみ |
+| **v2** | F5 テンプレートパーツへの対応（`wp_template_part` のバッジと「編集済み」ビュー） |
+| **v3** | ツリー専用の独立した管理画面（「外観」の下のサブメニューを想定）。次の 3 点をまとめて扱う。<br>・未作成のテンプレートもツリーの節として表示する（DataViews は存在するレコードしか表示できないため、v1 では祖先のパンくずで代わりに示している）<br>・論理ツリーと実際のフォールバック順のツリーを切り替えて表示する（v1 では F4 で補っている）<br>・サイトエディターのビュー保存状態に左右されない専用の表示にして、R2 を根本的に解消する |
+
+v3 の画面の作り方（`@wordpress/boot` を使った独立ページにするか、エンティティアクション `wp_register_entity_actions()` ＋ `RenderModal` で開くモーダルと併用するか）は、v3 の着手時に決める。
+
+### 10.2 スコープ外
+
+| 項目 | 理由・メモ |
+|---|---|
+| テーマファイルとの差分表示 | 非ゴール |
+| パーツの階層表示 | コアのエリア別ビューで足りるため |
+| フロント画面で「このページで使われているテンプレート」を表示する | 本プラグインの目的とは別の機能なので扱わない |
+| クラシックテーマ | 非ゴール |
+
+---
+
+## 11. 既知の制約・リスク
+
+| # | 内容 | 対策 |
+|---|---|---|
+| R1 | WP 7.2 で入ったばかりの API（Entity Fields／ビュー設定）に依存している。今後のバージョンで変わる可能性がある。 | 7.2 の実装（`wp-includes/entity-fields.php`、`view-config.php`、`class-wp-view-config-data.php`）で確認済み。WP のメジャーリリースごとに E2E で回帰確認する。 |
+| R2 | コアはビューの保存状態を全ビュー共通の `default` 1 つで持っている。ほかのビューでレイアウトや並び順を変えると「テンプレート階層」ビューにも引き継がれ、ツリーの順に並ばなくなることがある。 | インデントは並び順と関係なく表示されるので、表示が壊れることはない。コアの「ビューをリセット」で元に戻る。根本的な対策は v3 の独立画面で行う（「10.1 ロードマップ」）。 |
+| R3 | DataViews はページ分割の後にグループ分けを行う。 | `perPage` を 100 にして緩和する。テンプレートが 100 件を超えるとグループがページをまたいで分かれる。 |
+| R4 | `merge()` で追加したビューがサイドバーのどの位置に入るかは、実装時に確認が必要。 | 末尾に入る前提で設計する。並べ替えるには `replace()` が必要になるが、コアの今後の追加を引き継げなくなるので使わない。 |
+| R5 | script module のビルドで、クラシックパッケージ（`wp-element` など）への依存を扱えるか。 | コアの `core-fields` の asset には `dependencies` と `module_dependencies` の両方がある。これに倣い、だめならビルド設定で個別に外部指定する。 |
+| R6 | 独自の `titleField`（`ntmhl_tree`）にした場合も、行をクリックしてエディターを開けるか。 | 実装の最初に確認する。開けない場合は、`titleField` をコアの `title` のままにして、ツリー列を先頭の列として表示する。 |
+| R7 | 論理ツリーと実際のフォールバック順が違うため、誤解される可能性がある。 | F4（次点テンプレート）と readme で説明する。 |
+
+---
+
+## 12. 決定事項（2026-12-13 確定）
+
+| # | 質問 | 決定 | 反映先 |
+|---|---|---|---|
+| Q1 | 「編集済み」ビューに「ユーザー作成」のテンプレートも含めるか | 含める | F2 |
+| Q2 | 投稿の `category`／`tag`／`author`／`date` を `home`（ブログホーム）の下に置くか | 置く | 5.3 #4 |
+| Q3 | 複数の投稿タイプに紐づくタクソノミーを「共有タクソノミー」グループにまとめるか | まとめる。あわせて、関連する投稿タイプ名が分かるようにする | 5.2、5.3 #15、F3 の 5、7.2 `related_post_types` |
+| Q4 | 接頭辞を `ntmhl_` で確定するか | `ntmhl_` で確定 | 0 |
+| Q5 | テンプレートパーツへの対応（F5）を v1 に含めるか | 含めない。v2 で対応する | F5、10.1 |
+| Q6 | 対応バージョンを WP 7.2 以上に限定するか | 7.2 以上 | 0、3 |
+| Q7 | ツリー専用の独立した管理画面を作るか | v3 で作る | 10.1、R2 |
+
+---
+
+## 13. マイルストーン
+
+| # | 内容 | 完了の条件 |
+|---|---|---|
+| M1 | 編集状態の判定、ツリーの計算、REST フィールド | 9.1 の PHPUnit がすべて通る |
+| M2 | Entity Fields と script module（バッジ、フィルター） | F1・F2 のフィルターが動く。R5・R6 の確認が済む |
+| M3 | ビュー設定（「編集済み」と「テンプレート階層」）、ツリーの描画 | F2 のビューと F3 が動く |
+| M4 | F4、i18n、E2E、readme | 9.2・9.3 がすべて通る → 0.1.0（v1）をリリース |
+
+v2（F5）と v3（独立画面）のマイルストーンは、それぞれの着手時に追加する。
+
+---
+
+## 変更履歴
+
+| 版 | 日付 | 内容 |
+|---|---|---|
+| 0.1 | — | 原案（基本情報と要求の箇条書き） |
+| 0.2 | 2026-12-13 | WP 7.2 の実装を調べたうえで仕様を具体化。判定ルール、階層モデル、技術設計、テスト計画、リスク、未決事項を追加 |
+| 0.3 | 2026-12-13 | 未決事項 Q1〜Q7 を確定。共有タクソノミーに関連投稿タイプ名の表示を追加（F3 の 5、`related_post_types`）。テンプレートパーツ対応を v2 に、独立管理画面を v3 に移し、ロードマップ（10.1）を新設 |
