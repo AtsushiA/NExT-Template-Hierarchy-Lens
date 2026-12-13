@@ -1,6 +1,6 @@
 <?php
 /**
- * The `ntmhl` REST field of templates (SPEC 7.2).
+ * The `ntmhl` REST field of templates and template parts (SPEC 7.2).
  *
  * @package NextTemplateHierarchyLens
  */
@@ -8,7 +8,8 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Adds the status and tree node of each template to the templates REST API.
+ * Adds the status and tree node of each template to the templates REST API,
+ * and the status of each template part to the template parts REST API.
  */
 final class NTMHL_REST {
 
@@ -38,12 +39,26 @@ final class NTMHL_REST {
 				'schema'       => self::schema(),
 			)
 		);
+
+		register_rest_field(
+			'wp_template_part',
+			self::FIELD,
+			array(
+				'get_callback' => array( __CLASS__, 'get_part_field' ),
+				'schema'       => self::part_schema(),
+			)
+		);
 	}
 
 	/**
 	 * Properties of a template the field is computed from.
 	 */
 	const SOURCE_PROPERTIES = array( 'slug', 'source', 'origin', 'has_theme_file', 'is_custom' );
+
+	/**
+	 * Properties of a template part the field is computed from.
+	 */
+	const PART_SOURCE_PROPERTIES = array( 'slug', 'source', 'origin', 'has_theme_file' );
 
 	/**
 	 * Computes the field for a template.
@@ -56,39 +71,72 @@ final class NTMHL_REST {
 	 * @return array|null The field, or null when the template cannot be read.
 	 */
 	public static function get_field( $data ) {
-		$data = self::template_properties( $data );
+		$data = self::source_properties( $data, 'wp_template', self::SOURCE_PROPERTIES );
 		if ( null === $data ) {
 			return null;
 		}
 
-		$status = NTMHL_Status_Resolver::resolve( $data );
-
-		/**
-		 * Filters the customization status of a template.
-		 *
-		 * @param string $status `theme`, `plugin`, `customized` or `user`.
-		 * @param array  $data   Prepared response data of the template.
-		 */
-		$filtered = apply_filters( 'ntmhl_template_status', $status, $data );
-		if ( in_array( $filtered, NTMHL_Status_Resolver::all(), true ) ) {
-			$status = $filtered;
-		}
-
-		return array( 'status' => $status ) + self::builder()->build( $data );
+		return array( 'status' => self::status( $data, 'wp_template' ) ) + self::builder()->build( $data );
 	}
 
 	/**
-	 * Returns the properties the field is computed from.
+	 * Computes the field for a template part: its status only, as parts have
+	 * no place in the template hierarchy (SPEC F5).
 	 *
-	 * @param mixed $data Prepared response data of the template.
+	 * @param array $data Prepared response data of the template part.
+	 * @return array|null The field, or null when the part cannot be read.
+	 */
+	public static function get_part_field( $data ) {
+		$data = self::source_properties( $data, 'wp_template_part', self::PART_SOURCE_PROPERTIES );
+		if ( null === $data ) {
+			return null;
+		}
+
+		return array( 'status' => self::status( $data, 'wp_template_part' ) );
+	}
+
+	/**
+	 * Returns the customization status of a template or template part.
+	 *
+	 * @param array  $data      Properties of the template.
+	 * @param string $post_type `wp_template` or `wp_template_part`.
+	 * @return string
+	 */
+	private static function status( array $data, $post_type ) {
+		$status = NTMHL_Status_Resolver::resolve( $data );
+
+		/**
+		 * Filters the customization status of a template or template part.
+		 *
+		 * @since 0.1.0
+		 * @since 0.2.0 Also applied to template parts, with `$post_type`.
+		 *
+		 * @param string $status    `theme`, `plugin`, `customized` or `user`.
+		 * @param array  $data      Prepared response data of the template.
+		 * @param string $post_type `wp_template` or `wp_template_part`.
+		 */
+		$filtered = apply_filters( 'ntmhl_template_status', $status, $data, $post_type );
+		if ( in_array( $filtered, NTMHL_Status_Resolver::all(), true ) ) {
+			return $filtered;
+		}
+
+		return $status;
+	}
+
+	/**
+	 * Returns the properties a field is computed from.
+	 *
+	 * @param mixed    $data       Prepared response data of the template.
+	 * @param string   $post_type  `wp_template` or `wp_template_part`.
+	 * @param string[] $properties Properties the field needs.
 	 * @return array|null The properties, or null when they cannot be read.
 	 */
-	private static function template_properties( $data ) {
+	private static function source_properties( $data, $post_type, array $properties ) {
 		if ( ! is_array( $data ) ) {
 			return null;
 		}
 
-		$missing = array_diff( self::SOURCE_PROPERTIES, array_keys( $data ) );
+		$missing = array_diff( $properties, array_keys( $data ) );
 		if ( empty( $missing ) && '' !== (string) $data['slug'] ) {
 			return $data;
 		}
@@ -97,16 +145,16 @@ final class NTMHL_REST {
 			return null;
 		}
 
-		$template = get_block_template( $data['id'], 'wp_template' );
+		$template = get_block_template( $data['id'], $post_type );
 		if ( ! $template ) {
 			return null;
 		}
 
-		$properties = array( 'id' => $template->id );
-		foreach ( self::SOURCE_PROPERTIES as $property ) {
-			$properties[ $property ] = $template->$property;
+		$loaded = array( 'id' => $template->id );
+		foreach ( $properties as $property ) {
+			$loaded[ $property ] = $template->$property;
 		}
-		return $properties;
+		return $loaded;
 	}
 
 	/**
@@ -132,7 +180,36 @@ final class NTMHL_REST {
 	}
 
 	/**
-	 * Returns the JSON schema of the field.
+	 * Returns the JSON schema of the status, shared by both fields.
+	 *
+	 * @return array
+	 */
+	private static function status_schema() {
+		return array(
+			'type' => 'string',
+			'enum' => NTMHL_Status_Resolver::all(),
+		);
+	}
+
+	/**
+	 * Returns the JSON schema of the field of template parts.
+	 *
+	 * @return array
+	 */
+	public static function part_schema() {
+		return array(
+			'description' => __( 'Customization status, added by NExT Template Hierarchy Lens.', 'next-template-hierarchy-lens' ),
+			'type'        => array( 'object', 'null' ),
+			'context'     => array( 'view', 'edit' ),
+			'readonly'    => true,
+			'properties'  => array(
+				'status' => self::status_schema(),
+			),
+		);
+	}
+
+	/**
+	 * Returns the JSON schema of the field of templates.
 	 *
 	 * @return array
 	 */
@@ -151,10 +228,7 @@ final class NTMHL_REST {
 			'context'     => array( 'view', 'edit' ),
 			'readonly'    => true,
 			'properties'  => array(
-				'status'             => array(
-					'type' => 'string',
-					'enum' => NTMHL_Status_Resolver::all(),
-				),
+				'status'             => self::status_schema(),
 				'group'              => array(
 					'type'       => 'object',
 					'properties' => array(

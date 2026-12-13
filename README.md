@@ -2,7 +2,7 @@
 
 [English](README.en.md) | 日本語
 
-サイトエディターの「テンプレート」一覧に、**編集済みのバッジ**、**編集済みだけの絞り込み**、**テンプレート階層のツリー表示**を追加するプラグインです。
+サイトエディターの「テンプレート」一覧に、**編集済みのバッジ**、**編集済みだけの絞り込み**、**テンプレート階層のツリー表示**を追加するプラグインです。テンプレートパーツの一覧にも、編集済みのバッジと絞り込みを追加します。
 
 テーマのテンプレートをどれだけ編集したか、どのテンプレートがどの投稿タイプの、どの画面用なのかを、一覧のまま確かめられます。
 
@@ -17,6 +17,7 @@
   - 2 つ以上の投稿タイプに付いたタクソノミーは「共有タクソノミー」にまとめ、関連する投稿タイプ名（例：「関連：投稿・ニュース」）を表示します。
   - まだ作っていない祖先のテンプレートは「（未作成）archive-news ›」のように淡色で示します。
 - **次点テンプレート** — そのテンプレートがなかった場合に WordPress が代わりに使うテンプレートを「次点」列に出します。マウスを乗せると、WordPress がテンプレートを探す順番を、あり（✓）／未作成（✗）付きで表示します。
+- **テンプレートパーツにも対応** — パターン ＞ テンプレートパーツ の一覧にも、同じバッジと「編集状態」フィルターを追加します（ツリーと「次点」はテンプレートだけ）。
 - **コアの画面に追加するだけ** — サイトエディターの公開 API（Entity Fields API とビュー設定）を使い、コアのビューやフィールドを削除・上書きしません。無効化すれば追加分が消えるだけです。
 - **日本語訳を同梱**
 
@@ -32,6 +33,8 @@
 | テンプレート階層 | `site-editor.php?p=/template&activeView=ntmhl-tree` |
 
 「テンプレート一覧」など既存のビューには「編集状態」の列（バッジ）とフィルターが加わります。「次点」の列は「表示オプション」から追加できます。
+
+サイトエディター ＞ パターン ＞ **テンプレートパーツ**（`/wp-admin/site-editor.php?p=/pattern&postType=wp_template_part&categoryId=all-parts`）の一覧と、ヘッダー・フッターなどのエリアごとの一覧にも、「編集状態」の列（バッジ）とフィルターが加わります。
 
 ---
 
@@ -81,7 +84,8 @@
 
 - **ビューの変更は全ビューで共有されます**（WordPress コアの仕様）。「テンプレート一覧」で並び順や表示する列を変えると、「テンプレート階層」ビューにも引き継がれます。グループの順序は保たれますが、グループ内がツリーの順に並ばなくなります。そのときは、画面に出る「ビューをリセット」で元に戻してください。
 - 「テンプレート階層」ビューは 1 ページ 100 件です。テンプレートが 100 件を超えると、グループがページをまたぐことがあります。
-- テンプレートパーツには対応していません（v2 で対応予定）。
+- テンプレートパーツには「編集済み」ビューを追加しません。パターン画面はサイドバーのビューに設定した絞り込みを使わず、エリアで一覧を分けるだけなので、追加しても一覧が空になるためです。代わりに「編集状態」フィルターを使ってください。テンプレートパーツの表示設定は全エリアで共通なので、一度絞り込めばヘッダーやフッターなどのエリアにも引き継がれます。
+- テンプレートパーツはツリー表示の対象外です（コアがエリアごとに分類しているため）。
 - まだ作っていないテンプレートはツリーの行にはなりません。祖先のパンくずで示します（独立画面での表示は v3 で予定）。
 
 ---
@@ -90,7 +94,7 @@
 
 | フック | 種類 | 引数 | 用途 |
 |---|---|---|---|
-| `ntmhl_template_status` | filter | `string $status, array $template_data` | 編集状態（`theme`／`plugin`／`customized`／`user`）の判定を上書きする |
+| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | 編集状態（`theme`／`plugin`／`customized`／`user`）の判定を上書きする。`$post_type` は `wp_template` か `wp_template_part`（0.2.0 から。テンプレートパーツにも適用） |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | タクソノミーを置く投稿タイプを決める。共有タクソノミーを特定の投稿タイプのアーカイブの下に置きたいときに使う |
 | `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom` | テンプレートのグループ・親・並び順（`group`、`parent`、`weight`、`taxonomy`）を個別に上書きする |
 | `ntmhl_enabled_views` | filter | `string[] $views` | 追加するビュー（`ntmhl-customized`、`ntmhl-tree`）を減らす |
@@ -107,7 +111,7 @@ add_filter( 'ntmhl_enabled_views', function ( $views ) {
 } );
 ```
 
-各テンプレートの計算結果は、REST API `/wp/v2/templates` の `ntmhl` フィールド（読み取り専用）でも取得できます。
+各テンプレートの計算結果は、REST API `/wp/v2/templates` の `ntmhl` フィールド（読み取り専用）でも取得できます。テンプレートパーツ（`/wp/v2/template-parts`）の `ntmhl` には、編集状態（`status`）だけが入ります。
 
 ---
 
@@ -191,6 +195,8 @@ wp-env の tests 環境に対して実行します。ポートは `WP_BASE_URL`�
 npx wp-env run cli wp plugin activate ntmhl-e2e-fixtures
 npx wp-env run cli --env-cwd=wp-content/plugins/NExT-template-hierarchy-lens wp eval-file tests/e2e/fixtures/create-templates.php
 ```
+
+`ntmhl-e2e-fixtures` は 1 ファイルだけを wp-env にマウントしています。ブランチの切り替えなどでこのファイルが作り直されると、コンテナから見えなくなり、E2E が「The plugin "ntmhl-e2e-fixtures" isn't installed」で失敗します。そのときは `npx wp-env stop && npx wp-env start` でマウントし直してください。
 
 ### CI / リリース
 

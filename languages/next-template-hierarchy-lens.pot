@@ -8,9 +8,9 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-13T07:53:52+00:00\n"
-"Project-Id-Version: NExT Template Hierarchy Lens 0.1.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/NExT-template-hierarchy-lens\n"
+"POT-Creation-Date: 2026-12-13T13:27:44+00:00\n"
+"Project-Id-Version: NExT Template Hierarchy Lens 0.2.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/next-template-hierarchy-lens\n"
 "X-Domain: next-template-hierarchy-lens\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -26,7 +26,7 @@ msgstr ""
 
 #. Description of the plugin
 #: next-template-hierarchy-lens.php:5
-msgid "Visualize the template hierarchy in the Site Editor as a tree, with badges and a filter for customized templates."
+msgid "Visualize the template hierarchy in the Site Editor as a tree, with badges and a filter for customized templates and template parts."
 msgstr ""
 
 #. Author of the plugin
@@ -39,41 +39,41 @@ msgstr ""
 msgid "https://next-season.net"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:100
-msgid "Customization"
-msgstr ""
-
-#: includes/class-ntmhl-entity-fields.php:113
-#: includes/class-ntmhl-view-config.php:108
+#: includes/class-ntmhl-entity-fields.php:106
+#: includes/class-ntmhl-view-config.php:166
 msgid "Template hierarchy"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:124
+#: includes/class-ntmhl-entity-fields.php:117
 msgid "Group"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:136
+#: includes/class-ntmhl-entity-fields.php:129
 msgid "Fallback"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:137
+#: includes/class-ntmhl-entity-fields.php:130
 msgid "The template WordPress uses instead when this one does not exist."
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:155
+#: includes/class-ntmhl-entity-fields.php:159
+msgid "Customization"
+msgstr ""
+
+#: includes/class-ntmhl-entity-fields.php:179
 msgid "Unchanged (theme)"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:156
+#: includes/class-ntmhl-entity-fields.php:180
 msgid "Unchanged (plugin)"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:157
-#: includes/class-ntmhl-view-config.php:85
+#: includes/class-ntmhl-entity-fields.php:181
+#: includes/class-ntmhl-view-config.php:143
 msgid "Customized"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:158
+#: includes/class-ntmhl-entity-fields.php:182
 msgid "Created by user"
 msgstr ""
 
@@ -111,7 +111,11 @@ msgstr ""
 msgid "NExT Template Hierarchy Lens requires WordPress 7.2 or later. The plugin does nothing on this site until WordPress is updated."
 msgstr ""
 
-#: includes/class-ntmhl-rest.php:149
+#: includes/class-ntmhl-rest.php:201
+msgid "Customization status, added by NExT Template Hierarchy Lens."
+msgstr ""
+
+#: includes/class-ntmhl-rest.php:226
 msgid "Customization status and position in the template hierarchy, added by NExT Template Hierarchy Lens."
 msgstr ""
 
@@ -153,7 +157,7 @@ msgid "Hierarchy level %d"
 msgstr ""
 
 #. translators: %s: Templates in the order WordPress looks for them, e.g. "taxonomy-genre ✓ › taxonomy ✗ › archive ✓".
-#: assets/js/template-fields.js:341
+#: assets/js/template-fields.js:359
 #, js-format
 msgid "Order of use (✓ exists, ✗ not created): %s"
 msgstr ""

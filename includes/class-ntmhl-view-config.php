@@ -1,6 +1,6 @@
 <?php
 /**
- * View configuration of the templates list (SPEC 7.4).
+ * View configuration of the templates and template parts lists (SPEC 7.4).
  *
  * @package NextTemplateHierarchyLens
  */
@@ -8,8 +8,8 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Patches the view configuration of `wp_template`, through the filter of
- * WordPress 7.1+. It only adds to what core provides.
+ * Patches the view configuration of `wp_template` and `wp_template_part`,
+ * through the filters of WordPress 7.1+. It only adds to what core provides.
  */
 final class NTMHL_View_Config {
 
@@ -41,6 +41,7 @@ final class NTMHL_View_Config {
 	 */
 	public static function register_hooks() {
 		add_filter( 'get_entity_view_config_posttype_wp_template', array( __CLASS__, 'patch_templates' ), 20 );
+		add_filter( 'get_entity_view_config_posttype_wp_template_part', array( __CLASS__, 'patch_template_parts' ), 20 );
 	}
 
 	/**
@@ -55,12 +56,7 @@ final class NTMHL_View_Config {
 			return $data;
 		}
 
-		$patch = array(
-			'default_view' => array(
-				// A list of names merges by value: this appends the field.
-				'fields' => array( NTMHL_Entity_Fields::STATUS_FIELD ),
-			),
-		);
+		$patch = self::status_column_patch();
 
 		$views = self::enabled_views();
 		if ( array() !== $views ) {
@@ -72,6 +68,42 @@ final class NTMHL_View_Config {
 		$data->merge( $patch, self::SCHEMA_VERSION );
 
 		return $data;
+	}
+
+	/**
+	 * Shows the customization status in the default view of template parts
+	 * (F5).
+	 *
+	 * No view is added to the sidebar: the list of template parts (the
+	 * Patterns screen) applies none of the filters of the views of its
+	 * sidebar. It only lists the parts whose area is the slug of the view,
+	 * so a "Customized" view would always be empty (SPEC R8).
+	 *
+	 * @param WP_View_Config_Data $data The view configuration of template parts.
+	 * @return WP_View_Config_Data
+	 */
+	public static function patch_template_parts( $data ) {
+		if ( ! $data instanceof WP_View_Config_Data ) {
+			return $data;
+		}
+
+		$data->merge( self::status_column_patch(), self::SCHEMA_VERSION );
+
+		return $data;
+	}
+
+	/**
+	 * Returns the patch adding the status field to the default view.
+	 *
+	 * @return array
+	 */
+	private static function status_column_patch() {
+		return array(
+			'default_view' => array(
+				// A list of names merges by value: this appends the field.
+				'fields' => array( NTMHL_Entity_Fields::STATUS_FIELD ),
+			),
+		);
 	}
 
 	/**

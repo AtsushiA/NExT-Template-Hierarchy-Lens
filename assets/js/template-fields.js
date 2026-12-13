@@ -11,7 +11,8 @@
  * them by then.
  *
  * Everything shown here is computed in PHP, in the `ntmhl` REST field of
- * templates (SPEC 7.2). This module only displays it.
+ * templates and template parts (SPEC 7.2). This module only displays it.
+ * Template parts only use the status field (SPEC F5).
  */
 
 /** Statuses in display order, as NTMHL_Status_Resolver::all(). */
