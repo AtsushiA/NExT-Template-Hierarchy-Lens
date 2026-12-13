@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 文書バージョン | 0.3 |
+| 文書バージョン | 0.4 |
 | 更新日 | 2026-12-13 |
 | ステータス | v1 の仕様が確定（決定内容は「12. 決定事項」）。v2・v3 の範囲は「10. ロードマップ」 |
 | 検証環境 | Local `test-ai`（管理画面 http://test-ai.local/wp-admin/ ／テンプレート一覧 `site-editor.php?p=/template`）／WordPress 7.2／PHP 8.3／テーマ unitone 28.9.4（ブロックテーマ） |
@@ -230,7 +230,7 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
 | 16 | `taxonomy-{tax}-{term}` | `taxonomy-{tax}` | |
 | 17 | 上記以外 | なし（`other` グループの直下） | 例：投稿タイプやタクソノミーが登録されていない `archive-foo`、`single-foo` |
 
-- **スラッグの解析**：投稿タイプ名やタクソノミー名にはハイフンが入ることがある（例：`my-cpt`）。そのため、登録済みの名前と**最長一致**で照合する（例：`single-my-cpt-foo` は、`my-cpt` の個別スラッグ `foo` と解釈する）。これはコアの `get_template_hierarchy()` と同じ結果になる（検証済み）。
+- **スラッグの解析**：投稿タイプ名やタクソノミー名にはハイフンが入ることがある（例：`my-cpt`）。そのため、登録済みの名前と**最長一致**で照合する（例：`single-my-cpt-foo` は、`my-cpt` の個別スラッグ `foo` と解釈する）。コアの `get_template_hierarchy()` は登録順で最初に前方一致した名前を使うので、名前の先頭が重なる投稿タイプ（例：`news` と `news-letter`）があるとコアとは解釈が分かれる。ツリーは最長一致で組み立て、次点（F4）はコアの結果をそのまま使う。
 - **同じ親を持つテンプレートの並び順**：アーカイブ系を先、シングル系を後にする。それ以外はスラッグのアルファベット順。`site` グループは表の記載順（`index` が先頭）。
 - **深さ**：存在しない祖先も数える。例：`archive-news` と `taxonomy-genre` がなくても、`taxonomy-genre-foo` の深さは 2。
 - **並び替え用のキー**：`{グループ順序}|{兄弟順序}:{祖先のスラッグ}|…|{兄弟順序}:{自分のスラッグ}` という文字列を作り、辞書順に並べれば深さ優先の順になるようにする。
@@ -342,7 +342,8 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
 
 - `related_post_types`：`taxonomy-*`、`category*`、`tag*` のとき、そのタクソノミーが紐づく投稿タイプ（`is_post_type_viewable()` が true のもの）を入れる。`label` は `labels->name`。並び順は投稿（`post`）を先頭にし、残りはラベル順。画面に表示するのは「共有タクソノミー」グループの節だけ（F3 の 5）。
 - v2 で `wp_template_part` に対応するときは、`status` だけを返す。
-- 「テンプレートが存在するか」の判定には `get_block_templates()` の結果を使う。リクエストごとに 1 回だけ呼び、結果を static 変数にキャッシュする。投稿タイプとタクソノミーの対応表も同じようにキャッシュする。
+- 「テンプレートが存在するか」の判定には `get_block_templates()` の結果を使う。リクエストごとに 1 回だけ呼び、結果を static 変数にキャッシュする。投稿タイプとタクソノミーの対応表も同じようにキャッシュする。テンプレートが保存・削除されたら（`save_post_wp_template`、`deleted_post`）キャッシュを捨てる。
+- 計算に使うのは、レスポンスの `slug`、`source`、`origin`、`has_theme_file`、`is_custom`。`_fields` でこれらが省かれた場合は、レスポンスに必ず含まれる `id` からテンプレートを読み込んで計算する。読み込めない場合、フィールドは `null` になる。
 
 ### 7.3 Entity Fields の定義
 
@@ -393,7 +394,7 @@ add_filter( 'get_entity_view_config_posttype_wp_template', function ( $data ) {
 |---|---|---|---|
 | `ntmhl_template_status` | filter | `string $status, array $template_data` | 編集状態の判定を上書きする |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | タクソノミーを配置する投稿タイプを決める（共有タクソノミー向け） |
-| `ntmhl_template_node` | filter | `array $node, string $slug, array $template_data` | グループ・親・並び順を個別に上書きする |
+| `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom`<br>`$placement`：`group`、`parent`、`weight`（兄弟間の順序）、`taxonomy` | グループ・親・並び順を個別に上書きする。祖先の計算にも適用されるので、親を変えると子孫の深さと順序も変わる。型が合わない値は元の値に戻す |
 | `ntmhl_enabled_views` | filter | `string[] $views`（初期値：`['ntmhl-customized','ntmhl-tree']`） | 追加するサイドバービューを減らす |
 
 ### 7.6 ファイル構成
@@ -403,6 +404,7 @@ next-template-hierarchy-lens.php     … プラグインヘッダー、バージ
 includes/
   class-ntmhl-plugin.php             … フックの登録
   class-ntmhl-status-resolver.php    … 編集状態の判定（F1）
+  class-ntmhl-site-context.php       … 投稿タイプ・タクソノミー・既存テンプレートの情報（テストでは配列で差し替える）
   class-ntmhl-hierarchy-builder.php  … 論理ツリーとフォールバックの計算（5 章）
   class-ntmhl-rest.php               … REST フィールド `ntmhl`
   class-ntmhl-entity-fields.php      … Entity Fields の登録
@@ -536,3 +538,4 @@ v2（F5）と v3（独立画面）のマイルストーンは、それぞれの�
 | 0.1 | — | 原案（基本情報と要求の箇条書き） |
 | 0.2 | 2026-12-13 | WP 7.2 の実装を調べたうえで仕様を具体化。判定ルール、階層モデル、技術設計、テスト計画、リスク、未決事項を追加 |
 | 0.3 | 2026-12-13 | 未決事項 Q1〜Q7 を確定。共有タクソノミーに関連投稿タイプ名の表示を追加（F3 の 5、`related_post_types`）。テンプレートパーツ対応を v2 に、独立管理画面を v3 に移し、ロードマップ（10.1）を新設 |
+| 0.4 | 2026-12-13 | M1 の実装に合わせて更新：スラッグ解析でコアと解釈が分かれる場合の扱い（5.3）、`_fields` 指定時とキャッシュ破棄の扱い（7.2）、`ntmhl_template_node` の引数（7.5）、`class-ntmhl-site-context.php` の追加（7.6） |

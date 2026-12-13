@@ -1,0 +1,23 @@
+{
+  "name": "next-template-hierarchy-lens",
+  "version": "0.1.0",
+  "description": "Visualize the template hierarchy in the Site Editor as a tree, with badges and a filter for customized templates.",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "env:start": "wp-env start",
+    "env:stop": "wp-env stop",
+    "test:php:unit": "composer run test:unit",
+    "test:php:integration": "wp-env run tests-cli --env-cwd=wp-content/plugins/NExT-template-hierarchy-lens vendor/bin/phpunit --testsuite integration --bootstrap=tests/phpunit/bootstrap.php",
+    "lint:php": "composer run phpcs",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.php": "composer run phpcs --"
+  },
+  "devDependencies": {
+    "@wordpress/env": "^10.39.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0"
+  }
+}
