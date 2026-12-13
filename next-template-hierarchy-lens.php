@@ -27,6 +27,8 @@ require_once NTMHL_DIR . 'includes/class-ntmhl-status-resolver.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-site-context.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-hierarchy-builder.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-rest.php';
+require_once NTMHL_DIR . 'includes/class-ntmhl-entity-fields.php';
+require_once NTMHL_DIR . 'includes/class-ntmhl-view-config.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-plugin.php';
 
 NTMHL_Plugin::boot();

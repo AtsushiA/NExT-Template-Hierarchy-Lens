@@ -1,0 +1,152 @@
+<?php
+/**
+ * Fields of the templates list in the Site Editor (SPEC 7.3).
+ *
+ * @package NextTemplateHierarchyLens
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Registers the DataViews fields of templates with the Entity Fields API
+ * of WordPress 7.2, and the script module and stylesheet that render them.
+ */
+final class NTMHL_Entity_Fields {
+
+	/**
+	 * Who registers the fields.
+	 */
+	const ORIGIN = 'next-template-hierarchy-lens';
+
+	/**
+	 * Id of the script module providing the JavaScript parts of the fields.
+	 */
+	const MODULE_ID = 'next-template-hierarchy-lens/template-fields';
+
+	/**
+	 * Handle of the stylesheet of the fields.
+	 */
+	const STYLE_HANDLE = 'next-template-hierarchy-lens-template-fields';
+
+	/**
+	 * Id of the customization status field (F1, F2).
+	 */
+	const STATUS_FIELD = 'ntmhl_status';
+
+	/**
+	 * Registers the hooks.
+	 *
+	 * @return void
+	 */
+	public static function register_hooks() {
+		add_action( 'init', array( __CLASS__, 'register_script_module' ) );
+		add_action( 'wp_entity_fields_api_init', array( __CLASS__, 'register_fields' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_style' ) );
+	}
+
+	/**
+	 * Registers the script module. The editor imports it on demand, through
+	 * the import map, when it shows the fields.
+	 *
+	 * @return void
+	 */
+	public static function register_script_module() {
+		wp_register_script_module(
+			self::MODULE_ID,
+			NTMHL_URL . 'assets/js/template-fields.js',
+			array(),
+			self::asset_version( 'assets/js/template-fields.js' )
+		);
+
+		wp_set_script_module_translations( self::MODULE_ID, 'next-template-hierarchy-lens', NTMHL_DIR . 'languages' );
+	}
+
+	/**
+	 * Registers the fields of templates. Hooked to `wp_entity_fields_api_init`.
+	 *
+	 * @return void
+	 */
+	public static function register_fields() {
+		wp_register_entity_fields( self::ORIGIN, 'postType', 'wp_template', self::definitions(), self::MODULE_ID );
+	}
+
+	/**
+	 * Returns the serializable part of the fields. Their `getValue`, `render`
+	 * and `sort` are in the script module.
+	 *
+	 * @return array[]
+	 */
+	public static function definitions() {
+		return array(
+			array(
+				'id'            => self::STATUS_FIELD,
+				'type'          => 'text',
+				'label'         => __( 'Customization', 'next-template-hierarchy-lens' ),
+				'elements'      => self::status_elements(),
+				'filterBy'      => array(
+					'operators' => array( 'isAny', 'isNone' ),
+					'isPrimary' => true,
+				),
+				'enableSorting' => true,
+				'enableHiding'  => true,
+			),
+		);
+	}
+
+	/**
+	 * Returns the options of the status field, in display order. The labels
+	 * of `customized` and `user` are also the text of the badges.
+	 *
+	 * @return array<int, array{value: string, label: string}>
+	 */
+	public static function status_elements() {
+		$labels = array(
+			NTMHL_Status_Resolver::THEME      => __( 'Unchanged (theme)', 'next-template-hierarchy-lens' ),
+			NTMHL_Status_Resolver::PLUGIN     => __( 'Unchanged (plugin)', 'next-template-hierarchy-lens' ),
+			NTMHL_Status_Resolver::CUSTOMIZED => __( 'Customized', 'next-template-hierarchy-lens' ),
+			NTMHL_Status_Resolver::USER       => __( 'Created by user', 'next-template-hierarchy-lens' ),
+		);
+
+		$elements = array();
+		foreach ( NTMHL_Status_Resolver::all() as $status ) {
+			$elements[] = array(
+				'value' => $status,
+				'label' => $labels[ $status ],
+			);
+		}
+		return $elements;
+	}
+
+	/**
+	 * Loads the stylesheet of the fields in the Site Editor.
+	 *
+	 * @param string $hook_suffix The current admin page.
+	 * @return void
+	 */
+	public static function enqueue_style( $hook_suffix ) {
+		if ( 'site-editor.php' !== $hook_suffix ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			self::STYLE_HANDLE,
+			NTMHL_URL . 'assets/css/template-fields.css',
+			array(),
+			self::asset_version( 'assets/css/template-fields.css' )
+		);
+	}
+
+	/**
+	 * Returns the version of an asset: its modification time in debug mode,
+	 * so browsers do not keep a stale copy while developing.
+	 *
+	 * @param string $path Path relative to the plugin directory.
+	 * @return string
+	 */
+	private static function asset_version( $path ) {
+		if ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG && file_exists( NTMHL_DIR . $path ) ) {
+			return (string) filemtime( NTMHL_DIR . $path );
+		}
+		return NTMHL_VERSION;
+	}
+}

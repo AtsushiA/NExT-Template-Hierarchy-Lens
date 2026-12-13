@@ -71,12 +71,21 @@ final class RestFieldTest extends WP_UnitTestCase {
 
 		NTMHL_REST::reset();
 		wp_set_current_user( self::$admin );
+
+		// A REST server built after the theme and the content types, as in
+		// the REST tests of WordPress (WP_Test_REST_TestCase).
+		global $wp_rest_server;
+		$wp_rest_server = new \WP_REST_Server(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		do_action( 'rest_api_init', $wp_rest_server );
 	}
 
 	/**
 	 * Unregisters the content types of the fixture.
 	 */
 	public function tear_down() {
+		global $wp_rest_server;
+		$wp_rest_server = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
 		unregister_taxonomy( 'area' );
 		unregister_taxonomy( 'genre' );
 		unregister_post_type( 'news' );

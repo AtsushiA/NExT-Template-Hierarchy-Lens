@@ -1,0 +1,30 @@
+/**
+ * Template fields of NExT Template Hierarchy Lens (Site Editor).
+ */
+
+.ntmhl-badge {
+	display: inline-flex;
+	align-items: center;
+	box-sizing: border-box;
+	min-height: 20px;
+	padding: 0 8px;
+	border: 1px solid transparent;
+	border-radius: 2px;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 18px;
+	white-space: nowrap;
+}
+
+/* Edited theme or plugin template: the admin accent color. */
+.ntmhl-badge.is-customized {
+	background: var(--wp-admin-theme-color, #3858e9);
+	color: #fff;
+}
+
+/* Created by a user: neutral. */
+.ntmhl-badge.is-user {
+	border-color: #949494;
+	background: #f0f0f0;
+	color: #1e1e1e;
+}
