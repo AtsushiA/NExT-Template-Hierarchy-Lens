@@ -37,6 +37,16 @@ final class NTMHL_Status_Resolver {
 	}
 
 	/**
+	 * Returns the statuses of templates stored in the database: the ones of
+	 * the "Customized" view (F2).
+	 *
+	 * @return string[]
+	 */
+	public static function edited() {
+		return array( self::CUSTOMIZED, self::USER );
+	}
+
+	/**
 	 * Returns the status of a template.
 	 *
 	 * The rules are evaluated in order, see SPEC F1:
@@ -79,6 +89,6 @@ final class NTMHL_Status_Resolver {
 	 * @return bool
 	 */
 	public static function is_edited( $status ) {
-		return in_array( $status, array( self::CUSTOMIZED, self::USER ), true );
+		return in_array( $status, self::edited(), true );
 	}
 }

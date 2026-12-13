@@ -105,4 +105,14 @@ final class StatusResolverTest extends TestCase {
 	public function test_all() {
 		$this->assertSame( array( 'theme', 'plugin', 'customized', 'user' ), NTMHL_Status_Resolver::all() );
 	}
+
+	/**
+	 * The edited statuses are the ones `is_edited()` accepts, in display order.
+	 */
+	public function test_edited() {
+		$edited = NTMHL_Status_Resolver::edited();
+
+		$this->assertSame( array( 'customized', 'user' ), $edited );
+		$this->assertSame( $edited, array_values( array_filter( NTMHL_Status_Resolver::all(), array( 'NTMHL_Status_Resolver', 'is_edited' ) ) ) );
+	}
 }

@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 文書バージョン | 0.5 |
+| 文書バージョン | 0.6 |
 | 更新日 | 2026-12-13 |
 | ステータス | v1 の仕様が確定（決定内容は「12. 決定事項」）。v2・v3 の範囲は「10. ロードマップ」 |
 | 検証環境 | Local `test-ai`（管理画面 http://test-ai.local/wp-admin/ ／テンプレート一覧 `site-editor.php?p=/template`）／WordPress 7.2／PHP 8.3／テーマ unitone 28.9.4（ブロックテーマ） |
@@ -114,7 +114,7 @@ REST レスポンスのプロパティ `source`／`origin`／`has_theme_file` �
 | 5 | 上記以外の `source = custom` | `user`（ユーザー作成） | **「ユーザー作成」**バッジ | テーマにファイルがなく、ユーザーが新しく作ったもの。削除するとフォールバック先が使われる |
 
 - 判定は PHP 側で行い、フィルター `ntmhl_template_status` で上書きできるようにする（「7.5 フック」）。
-- 検証環境では `home` と `single` が #3（編集済み）、それ以外の 7 件が #1 に当たることを確認済み。
+- 検証環境では `archive`、`home`、`single` が #3（編集済み）、それ以外の 6 件が #1 に当たることを確認済み（M2 時点）。
 
 #### 表示
 
@@ -151,13 +151,16 @@ REST レスポンスのプロパティ `source`／`origin`／`has_theme_file` �
    | `fields` | `['ntmhl_status', 'ntmhl_fallback']` | 編集状態と次点テンプレート |
    | `perPage` | `100` | グループがページをまたいで分かれないようにする |
    | `showMedia` | `false` | プレビュー画像を出さない |
+   | `showDescription` | `false` | コアの説明文（`descriptionField`）を出さない。ツリーの行が崩れるため |
 
 2. **ツリー列（`ntmhl_tree`）の表示**
    - 深さに応じてインデントし（1 階層あたり 1.25em）、深さが 1 以上なら先頭に「└」を付ける。
    - 「テンプレートのタイトル」と「スラッグ（等幅フォント・淡色）」を並べて出す。
    - 祖先のテンプレートが存在しないときは、パンくずの形で淡色表示する。例：`（未作成）archive-news ›`
-   - 行をクリックするとテンプレートエディターが開く（コアの一覧と同じ動き）。
-   - スクリーンリーダー向けに「階層レベル N」という視覚的に隠したテキストを付ける。
+     - 表示するのは「いちばん近い既存の祖先」より後ろの、存在しない祖先だけにする。既存の祖先の行が上にあり、それより前の祖先はその行に表示されているため。
+   - 列の幅が足りないときは、パンくず・「タイトル＋スラッグ」・関連投稿タイプの区切りで折り返す。タイトルとスラッグの間では折り返さない。折り返した行は「└」の後ろに揃える。
+   - 行をクリックするとテンプレートエディターが開く（コアの一覧と同じ動き。M3 で確認済み）。
+   - スクリーンリーダー向けに「階層レベル N」という視覚的に隠したテキストを付ける（N は深さ＋1）。
 3. 論理ツリーの組み立て方は「5. 階層モデル」で定義する。
 4. 検索（タイトルの検索）をしても、グループ見出しと深さの表示はそのまま残す。
 5. **共有タクソノミーの関連投稿タイプ名**（「12. 決定事項」Q3）
@@ -168,9 +171,9 @@ REST レスポンスのプロパティ `source`／`origin`／`has_theme_file` �
 
 ### F4. 次点テンプレート（フォールバック先）の表示【Should】
 
-- 「次点」（`ntmhl_fallback`）というフィールドを追加する。「テンプレート階層」ビューでは表示し、その他のビューでは初期状態で非表示にする。
-- 表示内容：次点テンプレートのスラッグ。例：`taxonomy-genre` なら「次点：archive」
-- ツールチップでフォールバックチェーン全体を、存在するものとしないものを区別して表示する。例：`taxonomy-genre ✓ › taxonomy ✗ › archive ✓ › index ✓`
+- 「次点」（`ntmhl_fallback`）というフィールドを追加する。「テンプレート階層」ビューでは表示し、その他のビューでは初期状態で非表示にする。M3 でツリーと同時に実装した。
+- 表示内容：次点テンプレートのスラッグ（等幅フォント）。列見出しが「次点」なので値はスラッグだけにする。例：`taxonomy-genre` の行に `archive`。次点がない（`index`）場合は何も出さない。
+- ツールチップでフォールバックチェーン全体を、存在するものとしないものを区別して表示する。例：`使われる順（✓ あり、✗ 未作成）：taxonomy-genre ✓ › taxonomy ✗ › archive ✓ › index ✓`
 - 目的：「論理ツリー」と「実際に使われる順」の違いを補うため（「5.1」）。ユーザー作成のテンプレートを削除したときに何が使われるかも、ここで分かる。
 
 ### F5. テンプレートパーツへの対応【v2】
@@ -282,7 +285,8 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
   ▸ テンプレート階層            ← F3 で追加
 ```
 
-- 追加したビューの表示位置は、コアのビュー一覧の末尾を基本にする（`merge()` の挙動に依存するため、実装時に確認。「11. リスク」R4）。
+- 追加したビューは、コアのビュー一覧（テンプレート一覧、作成者別）の末尾に並ぶ（R4、M3 で確認済み）。
+- URL：`site-editor.php?p=/template&activeView=ntmhl-customized`、`site-editor.php?p=/template&activeView=ntmhl-tree`
 
 ### 6.2 一覧（テンプレート一覧）
 
@@ -315,7 +319,7 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
 
 - エディターはフィールドを表示するときにこのモジュールを `import()` し、default export の各フィールドの値を PHP の定義に上書きで合成する（WP 7.2 の `resolveFieldsConfig()`）。
 - `render` には `{ item, field }` が渡る。`field.elements` に PHP で翻訳したラベルが入っているので、バッジの文言はそこから取る。
-- `sort` には 2 つの項目そのものではなく、`getValue` の値が 2 つ渡る（`sort( a, b, direction )`）。M3 でグループの並び順を実装するときは、この制約に合わせる。
+- `sort` には 2 つの項目そのものではなく、`getValue` の値が 2 つ渡る（`sort( a, b, direction )`）。グループの並び順はこの制約に合わせて実装した（7.3）。
 
 - 公開 API だけを使う。`unlock()` などの非公開 API や、コアの DOM の書き換えは使わない。
 - 計算（編集状態、ツリー、フォールバック）はすべて PHP で行う。JS は表示だけを担当する。
@@ -355,10 +359,13 @@ v1 では対応せず、v2 で対応する（「12. 決定事項」Q5）。v2 �
 | ID | type | PHP 側（宣言） | JS 側（モジュール） |
 |---|---|---|---|
 | `ntmhl_status` | `text` | `label`：編集状態、`elements`：4 種類、`filterBy`：`{ operators: ['isAny','isNone'], isPrimary: true }`（フィルターのチップを常に表示する）、`enableSorting`：true | `getValue`：`item.ntmhl.status`、`render`：バッジ（ツールチップに最終更新日時）、`sort`：`theme → plugin → customized → user` の順 |
-| `ntmhl_tree` | `text` | `label`：テンプレート階層、`enableHiding`：false、`filterBy`：false | `getValue`：`item.ntmhl.sort_key`、`render`：インデント＋タイトル＋スラッグ（共有タクソノミーでは＋関連する投稿タイプ名） |
-| `ntmhl_group` | `text` | `label`：グループ、`filterBy`：false | `getValue`：`item.ntmhl.group.label`（グループ見出しにそのまま表示される）、`sort`：`group.sort` で比較 |
-| `ntmhl_fallback` | `text` | `label`：次点、`filterBy`：false | `getValue`：`item.ntmhl.fallback.next`、`render`：スラッグ＋チェーンのツールチップ |
+| `ntmhl_tree` | `text` | `label`：テンプレート階層、`enableHiding`：false、`filterBy`：false、`enableGlobalSearch`：false、`enableSorting`：true | `getValue`：`item.ntmhl.sort_key`、`render`：インデント＋タイトル＋スラッグ（共有タクソノミーでは＋関連する投稿タイプ名）、`sort`：コードポイント順（PHP の `strcmp()` と同じ。`localeCompare()` は区切り文字を無視するので使わない） |
+| `ntmhl_group` | `text` | `label`：グループ、`enableHiding`：false、`filterBy`：false、`enableGlobalSearch`：false、`enableSorting`：true（グループ分けの並べ替えに必要） | `getValue`：`item.ntmhl.group.label`（グループ見出しにそのまま表示される）、`sort`：`group.order`、同じ順序なら `group.sort` で比較 |
+| `ntmhl_fallback` | `text` | `label`：次点、`description`：あり、`filterBy`：false、`enableGlobalSearch`：false | `getValue`：`item.ntmhl.fallback.next`、`render`：スラッグ＋チェーンのツールチップ |
 
+- 4 つとも REST フィールド `ntmhl` から計算した値なので、`readOnly`：true にする。
+- `enableHiding`：false のフィールドは「表示オプション」の一覧に出ない。`ntmhl_tree` と `ntmhl_group` はビューのタイトルと見出しにだけ使うので、ほかのビューの列には追加できないようにする。
+- **グループの並び順**：DataViews はグループ分けのとき、グループ用フィールドの `sort` で先に並べ、同じグループの中を `view.sort` で並べる。`sort` には見出しの文字列しか渡らないので、モジュール内に「見出し → グループ情報」の対応表を持ち、`getValue` が呼ばれるたびに記録する（DataViews は比較の直前に両方の項目の `getValue` を呼ぶ）。こうすると、ユーザーが並び順を変えてもグループの順序は崩れない。
 - origin（登録者）は `next-template-hierarchy-lens` にする。
 - フィールド ID は Entity Fields レジストリの中でほかのプラグインと衝突しないよう、必ず `ntmhl_` で始める。
 
@@ -392,6 +399,9 @@ add_filter( 'get_entity_view_config_posttype_wp_template', function ( $data ) {
 ```
 
 - `default_view.fields` に `ntmhl_status` を追加するときも、コアの値を消さないように `merge()` を使う。
+- 実装では、2 つのビューの中身を `NTMHL_View_Config::customized_view()`／`tree_view()` が返す。「編集済み」のフィルターの値は `NTMHL_Status_Resolver::edited()`。
+- コアはビューの `view` を次の順に重ねて、最終的なビューを作る：`default_view` → `default_layouts[レイアウト]` → `view_list` の `view` → ユーザーが変更した内容（全ビュー共通、R2）。ロックしたフィルターは最後にもう一度適用されるので、ユーザーの変更で外れることはない。
+- `view_list` の `view` で値を `null` にしても、コアの `default_view` の値は消えない（`null` は「このパッチのキーを消す」意味になる）。説明文を消すには `descriptionField` ではなく `showDescription: false` を使う。
 
 ### 7.5 開発者向けのフック
 
@@ -417,7 +427,9 @@ includes/
 assets/js/template-fields.js         … script module（各フィールドの getValue / render / sort）。ビルドしない素の ES モジュール
 assets/css/template-fields.css       … バッジとツリーのスタイル
 languages/                           … .pot、ja の .po / .mo、script module 用の JSON（md5 はモジュールのパス）
-tests/phpunit/  tests/e2e/
+tests/phpunit/                       … Unit（Brain Monkey）と Integration（wp-env の tests-cli）
+tests/e2e/plugins/ntmhl-e2e-fixtures.php … E2E・手動確認用の投稿タイプとタクソノミー（9.2）。wp-env の両環境に配置し、初期状態は無効
+tests/e2e/fixtures/create-templates.php  … 「5.4」の例のテンプレートを作る WP-CLI スクリプト（wp eval-file）
 readme.txt  README.md  SPEC.md
 ```
 
@@ -456,18 +468,21 @@ readme.txt  README.md  SPEC.md
 
 ### 9.2 E2E（Playwright／wp-env、テーマは Twenty Twenty-Five）
 
-- テスト用の mu-plugin で、`news`（アーカイブあり）、`genre`（news 専用）、`area`（news と post に紐づく）、`my-cpt`、`no-archive`（アーカイブなし）を登録する。
+- テスト用のプラグイン `tests/e2e/plugins/ntmhl-e2e-fixtures.php` で、`news`（アーカイブあり）、`genre`（news 専用）、`event`・`product`・`shop`（アーカイブなし）、`area`（post・news・event・product・shop の 5 つに紐づく）を登録する。
+  - `.wp-env.json` の `mappings` で両環境の `wp-content/plugins/` に置き、E2E の中で有効化する（mu-plugin にすると PHPUnit の Integration テストにも読み込まれてしまうため）。
+  - 開発環境（8898）で目視確認するときは、`wp plugin activate ntmhl-e2e-fixtures` のあとに `tests/e2e/fixtures/create-templates.php` を `wp eval-file` で実行する。
 - REST でテンプレートを編集・作成してから、次の点を確認する。
   1. バッジ（編集済み／ユーザー作成）が表示される
   2. 「編集済み」ビューに対象のテンプレートだけが出る
   3. フィルターの `isAny`／`isNone` が効く
   4. 「テンプレート階層」ビューのグループ・順序・インデントが正しい
-  5. 「共有タクソノミー」グループの `taxonomy-area` に「関連：投稿・ニュース」と表示される
+  5. 「共有タクソノミー」グループの `taxonomy-area` に、関連投稿タイプが 3 つと「ほか 2 件」が表示される
   6. 行をクリックするとエディターが開く
+  7. ほかのビューで並び順を変えても、グループの順序が崩れない（R2）
 
 ### 9.3 手動確認（Local `test-ai`、unitone）
 
-- 「編集済み」ビューに `home` と `single` の 2 件だけが出ること。
+- 「編集済み」ビューに `archive`、`home`、`single` の 3 件だけが出ること（M2 時点の編集状況）。
 - 「テンプレート階層」ビューで `template-page-blank` と `template-page-header-footer` が「カスタムテンプレート」グループに入ること。
 
 ---
@@ -500,11 +515,11 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 | # | 内容 | 対策 |
 |---|---|---|
 | R1 | WP 7.2 で入ったばかりの API（Entity Fields／ビュー設定）に依存している。今後のバージョンで変わる可能性がある。 | 7.2 の実装（`wp-includes/entity-fields.php`、`view-config.php`、`class-wp-view-config-data.php`）で確認済み。WP のメジャーリリースごとに E2E で回帰確認する。 |
-| R2 | コアはビューの保存状態を全ビュー共通の `default` 1 つで持っている。ほかのビューでレイアウトや並び順を変えると「テンプレート階層」ビューにも引き継がれ、ツリーの順に並ばなくなることがある。 | インデントは並び順と関係なく表示されるので、表示が壊れることはない。コアの「ビューをリセット」で元に戻る。根本的な対策は v3 の独立画面で行う（「10.1 ロードマップ」）。 |
+| R2 | コアはビューの保存状態を全ビュー共通の `default` 1 つで持っている。ほかのビューでレイアウトや並び順を変えると「テンプレート階層」ビューにも引き継がれ、ツリーの順に並ばなくなることがある。 | インデントは並び順と関係なく表示されるので、表示が壊れることはない。グループの順序はグループ用フィールドの `sort` で決まるので崩れない（7.3）。崩れるのはグループの中の順序だけで、そのとき DataViews に出る「ビューをリセット」で元に戻る（M3 で確認済み）。根本的な対策は v3 の独立画面で行う（「10.1 ロードマップ」）。 |
 | R3 | DataViews はページ分割の後にグループ分けを行う。 | `perPage` を 100 にして緩和する。テンプレートが 100 件を超えるとグループがページをまたいで分かれる。 |
 | R4 | `merge()` で追加したビューがサイドバーのどの位置に入るかは、実装時に確認が必要。 | **解消（M2）**：`WP_View_Config_Data::merge_list_by_identity()` は新しい要素を末尾に追加する。追加ビューは作成者別ビューの後ろに並ぶ。並べ替えるには `replace()` が必要になるが、コアの今後の追加を引き継げなくなるので使わない。 |
 | R5 | script module のビルドで、クラシックパッケージ（`wp-element` など）への依存を扱えるか。 | **解消（M2）**：ビルドしない素の ES モジュールにし、`window.wp.*` を描画時に参照する形にした。test-ai の実画面で読み込みと描画を確認済み。 |
-| R6 | 独自の `titleField`（`ntmhl_tree`）にした場合も、行をクリックしてエディターを開けるか。 | 実装の最初に確認する。開けない場合は、`titleField` をコアの `title` のままにして、ツリー列を先頭の列として表示する。 |
+| R6 | 独自の `titleField`（`ntmhl_tree`）にした場合も、行をクリックしてエディターを開けるか。 | **解消（M3）**：テーブルはどの `titleField` でもクリック可能なラッパーで包むので、`ntmhl_tree` の行をクリックするとエディターが開く。実画面で確認済み。 |
 | R7 | 論理ツリーと実際のフォールバック順が違うため、誤解される可能性がある。 | F4（次点テンプレート）と readme で説明する。 |
 
 ---
@@ -529,8 +544,8 @@ v3 の画面の作り方（`@wordpress/boot` を使った独立ページにす�
 |---|---|---|
 | M1 | 編集状態の判定、ツリーの計算、REST フィールド | 9.1 の PHPUnit がすべて通る |
 | M2 | Entity Fields と script module（バッジ、フィルター） | F1・F2 のフィルターが動く。R5 の確認が済む。**完了（2026-12-13）**：日本語訳も前倒しで同梱。R6 は `ntmhl_tree` が必要なので M3 で確認する |
-| M3 | ビュー設定（「編集済み」と「テンプレート階層」）、ツリーの描画 | F2 のビューと F3 が動く |
-| M4 | F4、i18n、E2E、readme | 9.2・9.3 がすべて通る → 0.1.0（v1）をリリース |
+| M3 | ビュー設定（「編集済み」と「テンプレート階層」）、ツリーの描画 | F2 のビューと F3 が動く。**完了（2026-12-13）**：F4（次点）も前倒しで実装。R6 解消、R2 の挙動を確認 |
+| M4 | E2E、CI（GitHub Actions）、readme | 9.2・9.3 がすべて通る → 0.1.0（v1）をリリース |
 
 v2（F5）と v3（独立画面）のマイルストーンは、それぞれの着手時に追加する。
 
@@ -545,3 +560,4 @@ v2（F5）と v3（独立画面）のマイルストーンは、それぞれの�
 | 0.3 | 2026-12-13 | 未決事項 Q1〜Q7 を確定。共有タクソノミーに関連投稿タイプ名の表示を追加（F3 の 5、`related_post_types`）。テンプレートパーツ対応を v2 に、独立管理画面を v3 に移し、ロードマップ（10.1）を新設 |
 | 0.4 | 2026-12-13 | M1 の実装に合わせて更新：スラッグ解析でコアと解釈が分かれる場合の扱い（5.3）、`_fields` 指定時とキャッシュ破棄の扱い（7.2）、`ntmhl_template_node` の引数（7.5）、`class-ntmhl-site-context.php` の追加（7.6） |
 | 0.5 | 2026-12-13 | M2 の実装に合わせて更新：script module をビルドなしの ES モジュールに変更（7.1・7.6、R5 解消）、`ntmhl_status` を主要フィルターに（7.3）、R4 解消、`render`・`sort` の引数の制約を追記（7.1） |
+| 0.6 | 2026-12-13 | M3 の実装に合わせて更新：ツリーの折り返しとパンくずの表示範囲（F3 の 2）、`showDescription`（F3 の 1）、F4 の表示（スラッグのみ、ツールチップの文言）、フィールドの `readOnly`・`enableHiding` とグループの並び順の仕組み（7.3）、ビューの重ね方（7.4）、E2E 用の fixture（7.6・9.2）。R6 解消、R2 を確認済みの挙動で更新。M4 から F4 を外した |

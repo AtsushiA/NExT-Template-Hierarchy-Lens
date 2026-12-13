@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-13T07:40:19+00:00\n"
+"POT-Creation-Date: 2026-12-13T07:53:52+00:00\n"
 "Project-Id-Version: NExT Template Hierarchy Lens 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/NExT-template-hierarchy-lens\n"
 "X-Domain: next-template-hierarchy-lens\n"
@@ -39,23 +39,41 @@ msgstr ""
 msgid "https://next-season.net"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:84
+#: includes/class-ntmhl-entity-fields.php:100
 msgid "Customization"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:104
+#: includes/class-ntmhl-entity-fields.php:113
+#: includes/class-ntmhl-view-config.php:108
+msgid "Template hierarchy"
+msgstr ""
+
+#: includes/class-ntmhl-entity-fields.php:124
+msgid "Group"
+msgstr ""
+
+#: includes/class-ntmhl-entity-fields.php:136
+msgid "Fallback"
+msgstr ""
+
+#: includes/class-ntmhl-entity-fields.php:137
+msgid "The template WordPress uses instead when this one does not exist."
+msgstr ""
+
+#: includes/class-ntmhl-entity-fields.php:155
 msgid "Unchanged (theme)"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:105
+#: includes/class-ntmhl-entity-fields.php:156
 msgid "Unchanged (plugin)"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:106
+#: includes/class-ntmhl-entity-fields.php:157
+#: includes/class-ntmhl-view-config.php:85
 msgid "Customized"
 msgstr ""
 
-#: includes/class-ntmhl-entity-fields.php:107
+#: includes/class-ntmhl-entity-fields.php:158
 msgid "Created by user"
 msgstr ""
 
@@ -98,7 +116,44 @@ msgid "Customization status and position in the template hierarchy, added by NEx
 msgstr ""
 
 #. translators: %s: Date and time of the last change.
-#: assets/js/template-fields.js:48
+#: assets/js/template-fields.js:128
 #, js-format
 msgid "Last modified: %s"
+msgstr ""
+
+#. translators: Separator of a list of post types, e.g. "Posts, News".
+#: assets/js/template-fields.js:193
+msgid ", "
+msgstr ""
+
+#. translators: 1: Post types, e.g. "Posts, News, Events". 2: Number of other post types.
+#: assets/js/template-fields.js:202
+#, js-format
+msgid "%1$s and %2$d more"
+msgid_plural "%1$s and %2$d more"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: Post types a taxonomy belongs to, e.g. "Posts, News".
+#: assets/js/template-fields.js:221
+#, js-format
+msgid "Related: %s"
+msgstr ""
+
+#. translators: %s: Slug of a template that does not exist, e.g. "archive-news".
+#: assets/js/template-fields.js:246
+#, js-format
+msgid "(not created) %s"
+msgstr ""
+
+#. translators: %d: Level in the template hierarchy, 1 for the top.
+#: assets/js/template-fields.js:264
+#, js-format
+msgid "Hierarchy level %d"
+msgstr ""
+
+#. translators: %s: Templates in the order WordPress looks for them, e.g. "taxonomy-genre ✓ › taxonomy ✗ › archive ✓".
+#: assets/js/template-fields.js:341
+#, js-format
+msgid "Order of use (✓ exists, ✗ not created): %s"
 msgstr ""

@@ -34,6 +34,21 @@ final class NTMHL_Entity_Fields {
 	const STATUS_FIELD = 'ntmhl_status';
 
 	/**
+	 * Id of the tree field, the title of the hierarchy view (F3).
+	 */
+	const TREE_FIELD = 'ntmhl_tree';
+
+	/**
+	 * Id of the group field, the headings of the hierarchy view (F3).
+	 */
+	const GROUP_FIELD = 'ntmhl_group';
+
+	/**
+	 * Id of the fallback field (F4).
+	 */
+	const FALLBACK_FIELD = 'ntmhl_fallback';
+
+	/**
 	 * Registers the hooks.
 	 *
 	 * @return void
@@ -72,7 +87,8 @@ final class NTMHL_Entity_Fields {
 
 	/**
 	 * Returns the serializable part of the fields. Their `getValue`, `render`
-	 * and `sort` are in the script module.
+	 * and `sort` are in the script module. All of them are computed from the
+	 * `ntmhl` REST field, so none of them can be edited.
 	 *
 	 * @return array[]
 	 */
@@ -89,6 +105,41 @@ final class NTMHL_Entity_Fields {
 				),
 				'enableSorting' => true,
 				'enableHiding'  => true,
+				'readOnly'      => true,
+			),
+			array(
+				'id'                 => self::TREE_FIELD,
+				'type'               => 'text',
+				'label'              => __( 'Template hierarchy', 'next-template-hierarchy-lens' ),
+				'filterBy'           => false,
+				'enableSorting'      => true,
+				'enableGlobalSearch' => false,
+				// The title of the hierarchy view, not a column of other views.
+				'enableHiding'       => false,
+				'readOnly'           => true,
+			),
+			array(
+				'id'                 => self::GROUP_FIELD,
+				'type'               => 'text',
+				'label'              => __( 'Group', 'next-template-hierarchy-lens' ),
+				'filterBy'           => false,
+				// Grouping sorts by the group field: it must stay sortable.
+				'enableSorting'      => true,
+				'enableGlobalSearch' => false,
+				// Shown as the headings of the hierarchy view, not as a column.
+				'enableHiding'       => false,
+				'readOnly'           => true,
+			),
+			array(
+				'id'                 => self::FALLBACK_FIELD,
+				'type'               => 'text',
+				'label'              => __( 'Fallback', 'next-template-hierarchy-lens' ),
+				'description'        => __( 'The template WordPress uses instead when this one does not exist.', 'next-template-hierarchy-lens' ),
+				'filterBy'           => false,
+				'enableSorting'      => true,
+				'enableGlobalSearch' => false,
+				'enableHiding'       => true,
+				'readOnly'           => true,
 			),
 		);
 	}

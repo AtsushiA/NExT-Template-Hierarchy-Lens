@@ -13,7 +13,8 @@
   },
   "mappings": {
     "wp-content/debug.log": "./debug.log",
-    "db.sql": "./db.sql"
+    "db.sql": "./db.sql",
+    "wp-content/plugins/ntmhl-e2e-fixtures.php": "./tests/e2e/plugins/ntmhl-e2e-fixtures.php"
   },
   "env": {
     "tests": {

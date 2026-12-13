@@ -89,17 +89,52 @@ final class EntityFieldsTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'theme', 'plugin', 'customized', 'user' ), array_column( $field['elements'], 'value' ) );
 		$this->assertSame( array( 'isAny', 'isNone' ), $field['filterBy']['operators'] );
 		$this->assertTrue( $field['filterBy']['isPrimary'] );
+		$this->assertTrue( $field['readOnly'] );
 	}
 
 	/**
-	 * The script module of the plugin provides the JavaScript parts of the
-	 * status field, next to the modules of core.
+	 * The tree and group fields are only used by the hierarchy view: they
+	 * cannot be filtered, searched, edited, or added as columns (F3).
 	 */
-	public function test_status_field_module() {
+	public function test_tree_and_group_field_definitions() {
+		$fields = array_column( $this->get_fields_config()['fields'], null, 'id' );
+
+		foreach ( array( 'ntmhl_tree', 'ntmhl_group' ) as $id ) {
+			$this->assertArrayHasKey( $id, $fields );
+			$this->assertSame( 'text', $fields[ $id ]['type'], $id );
+			$this->assertFalse( $fields[ $id ]['filterBy'], $id );
+			$this->assertFalse( $fields[ $id ]['enableGlobalSearch'], $id );
+			$this->assertFalse( $fields[ $id ]['enableHiding'], $id );
+			$this->assertTrue( $fields[ $id ]['readOnly'], $id );
+			// The view sorts by the tree, and grouping sorts by the group.
+			$this->assertTrue( $fields[ $id ]['enableSorting'], $id );
+		}
+	}
+
+	/**
+	 * The fallback field can be shown in any view (F4).
+	 */
+	public function test_fallback_field_definition() {
+		$fields = array_column( $this->get_fields_config()['fields'], null, 'id' );
+
+		$this->assertArrayHasKey( 'ntmhl_fallback', $fields );
+		$this->assertFalse( $fields['ntmhl_fallback']['filterBy'] );
+		$this->assertTrue( $fields['ntmhl_fallback']['enableHiding'] );
+		$this->assertNotEmpty( $fields['ntmhl_fallback']['description'] );
+	}
+
+	/**
+	 * The script module of the plugin provides the JavaScript parts of all
+	 * its fields, next to the modules of core.
+	 */
+	public function test_fields_module() {
 		$modules = array_column( $this->get_fields_config()['script_modules'], 'fields', 'id' );
 
 		$this->assertArrayHasKey( NTMHL_Entity_Fields::MODULE_ID, $modules );
-		$this->assertSame( array( 'ntmhl_status' ), $modules[ NTMHL_Entity_Fields::MODULE_ID ] );
+		$this->assertSame(
+			array( 'ntmhl_status', 'ntmhl_tree', 'ntmhl_group', 'ntmhl_fallback' ),
+			$modules[ NTMHL_Entity_Fields::MODULE_ID ]
+		);
 		$this->assertArrayHasKey( '@wordpress/core-fields/wp_template', $modules );
 	}
 
@@ -119,6 +154,87 @@ final class EntityFieldsTest extends WP_UnitTestCase {
 
 		$this->assertSame( array( 'author', 'ntmhl_status' ), $config['default_view']['fields'] );
 		$this->assertSame( 'grid', $config['default_view']['type'] );
+	}
+
+	/**
+	 * Returns the view list of templates, as the editor reads it.
+	 *
+	 * @return array<string, array> Views by slug, in sidebar order.
+	 */
+	private function get_view_list() {
+		$request = new WP_REST_Request( 'GET', '/wp/v2/view-config' );
+		$request->set_query_params(
+			array(
+				'kind' => 'postType',
+				'name' => 'wp_template',
+			)
+		);
+		$response = rest_do_request( $request );
+		$this->assertSame( 200, $response->get_status() );
+
+		return array_column( $response->get_data()['view_list'], null, 'slug' );
+	}
+
+	/**
+	 * The two views of the plugin come after the views of core (F2, F3,
+	 * SPEC 6.1).
+	 */
+	public function test_views_are_appended_to_the_sidebar() {
+		$slugs = array_keys( $this->get_view_list() );
+
+		$this->assertSame( 'all', $slugs[0] );
+		$this->assertSame( array( 'ntmhl-customized', 'ntmhl-tree' ), array_slice( $slugs, -2 ) );
+	}
+
+	/**
+	 * The view of edited templates has a locked filter on both edited
+	 * statuses (F2).
+	 */
+	public function test_customized_view() {
+		$view = $this->get_view_list()['ntmhl-customized'];
+
+		$this->assertSame( 'Customized', $view['title'] );
+		$this->assertSame(
+			array(
+				array(
+					'field'    => 'ntmhl_status',
+					'operator' => 'isAny',
+					'value'    => array( 'customized', 'user' ),
+					'isLocked' => true,
+				),
+			),
+			$view['view']['filters']
+		);
+	}
+
+	/**
+	 * The hierarchy view is a table grouped by group and sorted by tree,
+	 * with the tree as title (F3).
+	 */
+	public function test_tree_view() {
+		$view = $this->get_view_list()['ntmhl-tree']['view'];
+
+		$this->assertSame( 'table', $view['type'] );
+		$this->assertSame( 'ntmhl_tree', $view['titleField'] );
+		$this->assertFalse( $view['showMedia'] );
+		$this->assertFalse( $view['showDescription'] );
+		$this->assertSame(
+			array(
+				'field'     => 'ntmhl_group',
+				'direction' => 'asc',
+				'showLabel' => false,
+			),
+			$view['groupBy']
+		);
+		$this->assertSame(
+			array(
+				'field'     => 'ntmhl_tree',
+				'direction' => 'asc',
+			),
+			$view['sort']
+		);
+		$this->assertSame( array( 'ntmhl_status', 'ntmhl_fallback' ), $view['fields'] );
+		$this->assertSame( 100, $view['perPage'] );
 	}
 
 	/**
