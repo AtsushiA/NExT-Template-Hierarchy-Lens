@@ -16,4 +16,5 @@ require_once dirname( __DIR__, 3 ) . '/includes/class-ntmhl-status-resolver.php'
 require_once dirname( __DIR__, 3 ) . '/includes/class-ntmhl-site-context.php';
 require_once dirname( __DIR__, 3 ) . '/includes/class-ntmhl-hierarchy-builder.php';
 require_once dirname( __DIR__, 3 ) . '/includes/class-ntmhl-template-tree.php';
+require_once dirname( __DIR__, 3 ) . '/includes/class-ntmhl-template-trace.php';
 require_once __DIR__ . '/Fixtures/class-site-fixture.php';
