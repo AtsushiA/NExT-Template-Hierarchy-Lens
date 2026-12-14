@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "POT-Creation-Date: 2026-12-14T01:58:55+00:00\n"
-"Project-Id-Version: NExT Template Hierarchy Lens 0.3.1\n"
+"Project-Id-Version: NExT Template Hierarchy Lens 0.4.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/NExT-template-hierarchy-lens\n"
 "X-Domain: next-template-hierarchy-lens\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -26,7 +26,7 @@ msgstr ""
 
 #. Description of the plugin
 #: next-template-hierarchy-lens.php:5
-msgid "Visualize the template hierarchy as a tree, in the Site Editor and on its own screen, with badges and a filter for customized templates and template parts."
+msgid "Visualize the template hierarchy as a tree, in the Site Editor and on its own screen, with badges and a filter for customized templates and template parts, and show the template of public pages in the admin bar."
 msgstr ""
 
 #. Author of the plugin
