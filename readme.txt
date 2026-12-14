@@ -1,4 +1,5 @@
 === NExT Template Hierarchy Lens ===
+Contributors: next-season
 Tags: template hierarchy, site editor, block theme, templates, admin bar
 Requires at least: 7.2
 Tested up to: 7.2
