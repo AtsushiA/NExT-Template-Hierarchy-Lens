@@ -55,12 +55,19 @@ final class NTMHL_Plugin {
 	}
 
 	/**
-	 * Tells administrators that the plugin is inactive on this WordPress version.
+	 * Tells administrators that the plugin is inactive on this WordPress
+	 * version, on the Plugins screen only (SPEC 3): the notice goes away once
+	 * WordPress is updated or the plugin is deactivated.
 	 *
 	 * @return void
 	 */
 	public static function render_requirements_notice() {
 		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'plugins' !== $screen->id ) {
 			return;
 		}
 

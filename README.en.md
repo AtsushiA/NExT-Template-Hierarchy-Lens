@@ -88,7 +88,7 @@ In the actual fallback, `taxonomy-genre` falls back to `taxonomy`, then `archive
 
 ## Requirements
 
-- **WordPress**: 7.2 or later (Entity Fields API). On older versions the plugin only shows an admin notice and does nothing.
+- **WordPress**: 7.2 or later (Entity Fields API). On older versions the plugin only shows a notice on the Plugins screen and does nothing.
 - **PHP**: 7.4 or later
 - **A block theme** (the Templates list of the Site Editor)
 
@@ -176,6 +176,7 @@ assets/css/template-fields.css       … Styles of the badges and the tree
 assets/css/admin-page.css            … Styles of the template hierarchy screen
 assets/css/admin-bar.css             … Styles of the admin bar of public pages
 languages/                           … Translations
+readme.txt                           … Readme of the WordPress.org Plugin Directory
 ```
 
 The full specification (in Japanese) is in [SPEC.md](SPEC.md).
@@ -240,7 +241,7 @@ wp-env mounts `ntmhl-e2e-fixtures` as a single file. When the file is created ag
 
 ### CI / Release
 
-- On pushes and pull requests to `main`, GitHub Actions runs phpcs, PHPUnit (WordPress latest × PHP 8.3 / 8.4, and nightly), Plugin Check and the E2E tests.
+- On pushes and pull requests to `main`, GitHub Actions runs phpcs, PHPUnit (WordPress latest × PHP 8.3 / 8.4, and nightly), Plugin Check (including plugin_repo, the checks of the WordPress.org Plugin Directory) and the E2E tests.
 - Pushing a tag such as `0.1.0` builds the plugin zip and attaches it to a GitHub Release. It stops if the tag and the version of the plugin differ.
 
 ---
