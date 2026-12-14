@@ -135,6 +135,32 @@ test.describe( 'Template hierarchy screen', () => {
 		await expect( getRow( page, 'archive-news' ) ).toHaveCount( 1 );
 	} );
 
+	test( 'fits a narrow screen (F6-5)', async ( { admin, page } ) => {
+		await page.setViewportSize( { width: 390, height: 844 } );
+		await admin.visitAdminPage(
+			'themes.php',
+			'page=ntmhl-hierarchy&mode=fallback'
+		);
+
+		// No horizontal scroll: the cells stack below each template.
+		const overflow = await page.evaluate(
+			() =>
+				document.documentElement.scrollWidth -
+				document.documentElement.clientWidth
+		);
+		expect( overflow ).toBeLessThanOrEqual( 0 );
+		await expect( page.locator( '.ntmhl-hierarchy__table thead' ) ).toBeHidden();
+
+		const single = getRow( page, 'single' );
+		await expect( single.locator( '.ntmhl-badge' ) ).toBeVisible();
+		await expect( single.locator( '.ntmhl-fallback' ) ).toBeVisible();
+		const [ node, uses ] = await Promise.all( [
+			single.locator( '.column-template' ).boundingBox(),
+			single.locator( '.column-uses' ).boundingBox(),
+		] );
+		expect( uses!.y ).toBeGreaterThan( node!.y );
+	} );
+
 	test( 'opens a template in the Site Editor (F6-5)', async ( {
 		admin,
 		page,
