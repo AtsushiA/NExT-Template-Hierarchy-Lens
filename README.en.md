@@ -177,6 +177,7 @@ assets/css/admin-page.css            … Styles of the template hierarchy screen
 assets/css/admin-bar.css             … Styles of the admin bar of public pages
 languages/                           … Translations
 readme.txt                           … Readme of the WordPress.org Plugin Directory
+.wordpress-org/                      … Banner and other images of WordPress.org (not in the zip)
 ```
 
 The full specification (in Japanese) is in [SPEC.md](SPEC.md).

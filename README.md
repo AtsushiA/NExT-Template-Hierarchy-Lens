@@ -177,6 +177,7 @@ assets/css/admin-page.css            … テンプレート階層画面のスタ
 assets/css/admin-bar.css             … 公開ページのアドミンバーのスタイル
 languages/                           … 翻訳ファイル
 readme.txt                           … WordPress.org プラグインディレクトリ用の readme
+.wordpress-org/                      … WordPress.org のバナーなどの画像（zip には入らない）
 ```
 
 詳しい仕様は [SPEC.md](SPEC.md) を参照してください。

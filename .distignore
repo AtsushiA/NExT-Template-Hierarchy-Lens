@@ -2,6 +2,7 @@
 .claude
 .distignore
 .editorconfig
+.wordpress-org
 .gitignore
 .wp-env.json
 .wp-env.override.json

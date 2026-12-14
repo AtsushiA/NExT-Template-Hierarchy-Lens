@@ -630,13 +630,14 @@ playwright.config.ts                 … tests 環境の URL：WP_BASE_URL → .
 .github/workflows/ci.yml             … phpcs、PHPUnit、Plugin Check（plugin_repo を含む）、E2E
 .github/workflows/release.yml        … タグ（x.y.z）で zip を作り、GitHub Release に添付
 readme.txt                           … WordPress.org プラグインディレクトリ用（0.4.1 から）
+.wordpress-org/                      … WordPress.org の SVN の assets/ に置く画像（バナーなど）。zip には入れない
 README.md  README.en.md  SPEC.md
 ```
 
 - 配布は GitHub Releases と WordPress.org プラグインディレクトリで行う（WordPress.org は 0.4.1 から。M12）。WordPress.org 用に英語の `readme.txt` を置き、GitHub 用の `README.md`（日本語）と `README.en.md`（英語）も残す。`readme.txt` の `Stable tag` はプラグインヘッダーの `Version` と同じにする。
 - CI の Plugin Check は、WordPress.org の審査と同じ `plugin_repo` のカテゴリも実行する（0.4.1 から。それまでは WordPress.org に公開しないため外していた）。対象は配布用 zip と同じファイル（`.distignore` を除いたもの）を slug 名のディレクトリにコピーしたもの。開発用のファイル（`.wp-env.json`、`phpcs.xml.dist`、`.github`、`SPEC.md` など）は zip に入らないので対象外。
 - `load_plugin_textdomain()` は残す（Plugin Check の警告は出る）。translate.wordpress.org の日本語の言語パックができるまで、同梱の日本語訳を読み込むため。
-- WordPress.org の SVN へのアップロードと審査の申請は手作業で行う。バナー・アイコン・スクリーンショットは SVN の `assets/` に置き、リポジトリには含めない。
+- WordPress.org の SVN へのアップロードと審査の申請は手作業で行う。バナー・アイコン・スクリーンショットの元は `.wordpress-org/` に置き（配布用 zip には入れない）、SVN の `assets/` にコピーする。バナーは `banner-772x250.png` と `banner-1544x500.png`。
 - 配布用 zip は `.distignore` に書いたファイルを除いたもの。実行時の Composer／npm の依存もビルド工程もないので、zip の中身は PHP・JS・CSS・翻訳ファイルだけになる。
 
 ### 7.7 テンプレート階層画面の構成（v3）
