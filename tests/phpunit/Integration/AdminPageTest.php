@@ -210,7 +210,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '#<p class="ntmhl-hierarchy__count">\d+ templates</p>#', $html );
 
 		// `single` falls back to `index`, shown with the chain.
-		$this->assertMatchesRegularExpression( '#data-slug="single" data-parent="index">.*?<code class="ntmhl-fallback" title="Order of use \(✓ exists, ✗ not created\): single ✓ › singular ✗ › index ✓">index</code>#', $html );
+		$this->assertMatchesRegularExpression( '#data-slug="single" data-parent="index" style="--ntmhl-indent: 1.25em">.*?<td class="column-uses" data-colname="Used instead"><code class="ntmhl-fallback" title="Order of use \(✓ exists, ✗ not created\): single ✓ › singular ✗ › index ✓">index</code>#', $html );
 	}
 
 	/**
@@ -244,7 +244,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 
 		$this->assertStringNotContainsString( '<b>News</b>', $html );
 		$this->assertMatchesRegularExpression(
-			'#data-slug="single-news"[^>]*>.*?&lt;b&gt;News&lt;/b&gt; &amp; more</a>.*?<span class="ntmhl-badge is-user">Created by user</span>#',
+			'#data-slug="single-news"[^>]*>.*?&lt;b&gt;News&lt;/b&gt; &amp; more</a>.*?<td class="column-status" data-colname="Customization"><span class="ntmhl-badge is-user">Created by user</span>#',
 			$html
 		);
 	}

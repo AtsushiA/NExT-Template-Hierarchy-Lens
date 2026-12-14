@@ -338,16 +338,21 @@ final class NTMHL_Admin_Page {
 	 * @return void
 	 */
 	private static function render_row( array $row ) {
+		$depth = (int) $row['depth'];
+
+		// On narrow screens the cells stack: the indentation of the node
+		// also applies to the cells below it (admin-page.css).
 		printf(
-			'<tr class="%1$s" data-slug="%2$s" data-parent="%3$s"><td class="column-template">',
+			'<tr class="%1$s" data-slug="%2$s" data-parent="%3$s"%4$s><td class="column-template">',
 			esc_attr( $row['exists'] ? 'ntmhl-hierarchy__row' : 'ntmhl-hierarchy__row is-missing' ),
 			esc_attr( $row['slug'] ),
-			esc_attr( (string) $row['parent'] )
+			esc_attr( (string) $row['parent'] ),
+			$depth > 0 ? ' style="' . esc_attr( '--ntmhl-indent: ' . ( $depth * self::INDENT_EM ) . 'em' ) . '"' : '' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped here.
 		);
 		self::render_node( $row );
-		echo '</td><td class="column-status">';
+		printf( '</td><td class="column-status" data-colname="%s">', esc_attr__( 'Customization', 'next-template-hierarchy-lens' ) );
 		self::render_status( $row['status'] );
-		echo '</td><td class="column-uses">';
+		printf( '</td><td class="column-uses" data-colname="%s">', esc_attr__( 'Used instead', 'next-template-hierarchy-lens' ) );
 		self::render_uses( $row );
 		echo '</td></tr>';
 	}
