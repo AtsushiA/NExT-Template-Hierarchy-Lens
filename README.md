@@ -88,7 +88,7 @@
 
 ## 必要環境
 
-- **WordPress**: 7.2 以上（Entity Fields API を使うため）。それより古いバージョンでは、管理画面に通知を出すだけで何もしません。
+- **WordPress**: 7.2 以上（Entity Fields API を使うため）。それより古いバージョンでは、プラグイン画面に通知を出すだけで何もしません。
 - **PHP**: 7.4 以上
 - **ブロックテーマ**（サイトエディターのテンプレート一覧に表示するため）
 
@@ -176,6 +176,8 @@ assets/css/template-fields.css       … バッジとツリーのスタイル
 assets/css/admin-page.css            … テンプレート階層画面のスタイル
 assets/css/admin-bar.css             … 公開ページのアドミンバーのスタイル
 languages/                           … 翻訳ファイル
+readme.txt                           … WordPress.org プラグインディレクトリ用の readme
+.wordpress-org/                      … WordPress.org のバナーなどの画像（zip には入らない）
 ```
 
 詳しい仕様は [SPEC.md](SPEC.md) を参照してください。
@@ -240,7 +242,7 @@ npx wp-env run cli --env-cwd=wp-content/plugins/NExT-template-hierarchy-lens wp 
 
 ### CI / リリース
 
-- `main` への push と pull request で、GitHub Actions が phpcs、PHPUnit（WordPress latest × PHP 8.3／8.4、nightly）、Plugin Check、E2E を実行します。
+- `main` への push と pull request で、GitHub Actions が phpcs、PHPUnit（WordPress latest × PHP 8.3／8.4、nightly）、Plugin Check（WordPress.org の審査と同じ plugin_repo を含む）、E2E を実行します。
 - `0.1.0` のようなタグを push すると、プラグインの zip を作って GitHub Release に添付します。タグとプラグインのバージョンが一致しない場合は止まります。
 
 ---

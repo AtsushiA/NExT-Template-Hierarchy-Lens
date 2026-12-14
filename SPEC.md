@@ -2,9 +2,9 @@
 
 | 項目 | 内容 |
 |---|---|
-| 文書バージョン | 0.21 |
+| 文書バージョン | 0.22 |
 | 更新日 | 2026-12-14 |
-| ステータス | v1 を 0.1.0 としてリリース済み（決定内容は「12. 決定事項」）。v2（F5）を 0.2.0 としてリリース済み。v3（F6：テンプレート階層画面）を 0.3.0 としてリリース済み。0.3.1（狭い画面での表示の修正）をリリース済み。v4（F7：公開ページのアドミンバー）を 0.4.0 としてリリース済み |
+| ステータス | v1 を 0.1.0 としてリリース済み（決定内容は「12. 決定事項」）。v2（F5）を 0.2.0 としてリリース済み。v3（F6：テンプレート階層画面）を 0.3.0 としてリリース済み。0.3.1（狭い画面での表示の修正）をリリース済み。v4（F7：公開ページのアドミンバー）を 0.4.0 としてリリース済み。WordPress.org プラグインディレクトリへの公開準備（M12、0.4.1）を進行中 |
 | 検証環境 | Local `test-ai`（管理画面 http://test-ai.local/wp-admin/ ／テンプレート一覧 `site-editor.php?p=/template`）／WordPress 7.2／PHP 8.3／テーマ unitone 28.10.3（ブロックテーマ） |
 
 ---
@@ -90,7 +90,7 @@
 |---|---|
 | WordPress | **7.2 以上**。7.2 で入った Entity Fields API（`wp_register_entity_fields()`、`wp_entity_fields_api_init`）、7.1 で入ったビュー設定フィルター（`get_entity_view_config_{kind}_{name}`）、`wp_set_script_module_translations()` を使う。 |
 | テーマ | ブロックテーマ（サイトエディターの「テンプレート」画面が使えるテーマ）。クラシックテーマでは何もしない。 |
-| 7.2 未満の場合 | `function_exists( 'wp_register_entity_fields' )` が false なら機能を一切登録せず、プラグイン画面に「WordPress 7.2 以上が必要です」と管理画面通知を出す。 |
+| 7.2 未満の場合 | `function_exists( 'wp_register_entity_fields' )` が false なら機能を一切登録せず、プラグイン画面（`plugins`）だけに「WordPress 7.2 以上が必要です」と管理画面通知を出す（0.4.1 から。それまではすべての管理画面に出していた）。通知は `activate_plugins` を持つユーザーにだけ出す。 |
 | 権限 | 独自の権限は追加しない。サイトエディターを使える権限（`edit_theme_options`）があることを前提にする。公開ページのアドミンバー（F7）も同じ権限で表示し、フィルターで変えられるようにする（Q11）。 |
 | データ保存 | オプションやメタなど、DB への書き込みは一切しない。無効化すればそのまま元の状態に戻る（`uninstall.php` は不要）。 |
 
@@ -627,12 +627,17 @@ tests/e2e/hierarchy-screen.spec.ts   … テンプレート階層画面の E2E�
 tests/e2e/admin-bar.spec.ts          … 公開ページのアドミンバーの E2E（9.2、F7）
 tests/e2e/fixtures/templates.ts      … テンプレート一覧と階層画面の E2E で共通の準備・後片付け（9.2）
 playwright.config.ts                 … tests 環境の URL：WP_BASE_URL → .wp-env.override.json の testsPort → 8889
-.github/workflows/ci.yml             … phpcs、PHPUnit、Plugin Check、E2E
+.github/workflows/ci.yml             … phpcs、PHPUnit、Plugin Check（plugin_repo を含む）、E2E
 .github/workflows/release.yml        … タグ（x.y.z）で zip を作り、GitHub Release に添付
+readme.txt                           … WordPress.org プラグインディレクトリ用（0.4.1 から）
+.wordpress-org/                      … WordPress.org の SVN の assets/ に置く画像（バナーなど）。zip には入れない
 README.md  README.en.md  SPEC.md
 ```
 
-- 配布は GitHub Releases で行い、WordPress.org には公開しない。そのため `readme.txt` は作らず、ほかの NExT プラグインと同じく `README.md`（日本語）と `README.en.md`（英語）を置く。
+- 配布は GitHub Releases と WordPress.org プラグインディレクトリで行う（WordPress.org は 0.4.1 から。M12）。WordPress.org 用に英語の `readme.txt` を置き、GitHub 用の `README.md`（日本語）と `README.en.md`（英語）も残す。`readme.txt` の `Stable tag` はプラグインヘッダーの `Version` と同じにする。
+- CI の Plugin Check は、WordPress.org の審査と同じ `plugin_repo` のカテゴリも実行する（0.4.1 から。それまでは WordPress.org に公開しないため外していた）。対象は配布用 zip と同じファイル（`.distignore` を除いたもの）を slug 名のディレクトリにコピーしたもの。開発用のファイル（`.wp-env.json`、`phpcs.xml.dist`、`.github`、`SPEC.md` など）は zip に入らないので対象外。
+- `load_plugin_textdomain()` は残す（Plugin Check の警告は出る）。translate.wordpress.org の日本語の言語パックができるまで、同梱の日本語訳を読み込むため。
+- WordPress.org の SVN へのアップロードと審査の申請は手作業で行う。バナー・アイコン・スクリーンショットの元は `.wordpress-org/` に置き（配布用 zip には入れない）、SVN の `assets/` にコピーする。バナーは `banner-772x250.png` と `banner-1544x500.png`、アイコンは `icon-128x128.png` と `icon-256x256.png`、スクリーンショットは readme.txt の Screenshots の順に `screenshot-1.png`〜`screenshot-4.png`。
 - 配布用 zip は `.distignore` に書いたファイルを除いたもの。実行時の Composer／npm の依存もビルド工程もないので、zip の中身は PHP・JS・CSS・翻訳ファイルだけになる。
 
 ### 7.7 テンプレート階層画面の構成（v3）
@@ -840,6 +845,7 @@ v3 の画面の作り方は、着手時に WP 7.2 を調べたうえで PHP の�
 | M9 | F7 の記録と整理：`NTMHL_Template_Trace`（使われる順、パーツ、パターン、PHP テンプレート） | 9.1 の F7 の Unit テストが通る。**完了（2026-12-14）**：Unit 91 件（記録と整理の 17 件を追加）。フックの登録は M10 の `NTMHL_Admin_Bar` で行う |
 | M10 | F7 の表示：`NTMHL_Admin_Bar`（表示する条件、ノード、リンク、編集状態）、スタイル、F6 の行のアンカーと強調、日本語訳 | F7 の 1〜5 が実画面で動く。9.1 の F7 の Integration テストが通る。**完了（2026-12-14）**：Integration 57 件（アドミンバーの 10 件を追加）。開発環境（Ipsum、英語）と Local の test-ai（unitone、日本語）の実画面で確認。パターンのパスは `WP_Theme::get_block_patterns()` から取るよう変更（7.8） |
 | M11 | E2E、README の仕上げ、SPEC | 9.2 の 16〜19 と 9.3 の F7 の項目が通る → 0.4.0（v4）をリリース。**完了（2026-12-14）**：E2E 19 件（アドミンバーの 4 件を追加）、Plugin Check（エラーなし）。9.3 の F7 は M10 で確認済み。0.4.0 を [GitHub Releases](https://github.com/AtsushiA/NExT-Template-Hierarchy-Lens/releases/tag/0.4.0) で公開 |
+| M12 | WordPress.org プラグインディレクトリへの公開準備：`readme.txt`、Plugin Check の `plugin_repo`、動作要件の通知をプラグイン画面だけに | CI がすべて通る → 0.4.1 をリリースし、WordPress.org に申請する |
 
 ---
 
@@ -868,3 +874,4 @@ v3 の画面の作り方は、着手時に WP 7.2 を調べたうえで PHP の�
 | 0.19 | 2026-12-14 | M10 を完了。F7-1（権限を広げたときのリンク）、F7-2（`template_include` での差し替え）、F7-4（アイコン）、7.5（`ntmhl_template_status` の適用先）、7.8（記録の開始位置、パターンのパスの取り方）を実装に合わせて更新。README（日本語・英語）にアドミンバーを追記（M11 から前倒し）。5 章の表示例の「単一投稿」をコアの訳語「個別投稿」に |
 | 0.20 | 2026-12-14 | M11 の実装に合わせて更新：M11 を実装済みに。E2E は編集者のユーザーを一時的に作って権限を確かめる（9.2 の 18） |
 | 0.21 | 2026-12-14 | 0.4.0（v4）のリリースに合わせて、ステータスと M11 を完了に更新 |
+| 0.22 | 2026-12-14 | WordPress.org プラグインディレクトリへの公開準備（M12、0.4.1）：配布方針と `readme.txt`（7.6）、CI の Plugin Check に `plugin_repo` を追加（7.6）、動作要件の通知をプラグイン画面だけに（3） |
