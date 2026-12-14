@@ -31,6 +31,8 @@ require_once NTMHL_DIR . 'includes/class-ntmhl-rest.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-entity-fields.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-view-config.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-admin-page.php';
+require_once NTMHL_DIR . 'includes/class-ntmhl-template-trace.php';
+require_once NTMHL_DIR . 'includes/class-ntmhl-admin-bar.php';
 require_once NTMHL_DIR . 'includes/class-ntmhl-plugin.php';
 
 NTMHL_Plugin::boot();

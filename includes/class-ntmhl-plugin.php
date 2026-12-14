@@ -29,6 +29,7 @@ final class NTMHL_Plugin {
 		NTMHL_Entity_Fields::register_hooks();
 		NTMHL_View_Config::register_hooks();
 		NTMHL_Admin_Page::register_hooks();
+		NTMHL_Admin_Bar::register_hooks();
 
 		// The tree depends on which templates exist: recompute it after a change.
 		add_action( 'save_post_wp_template', array( 'NTMHL_REST', 'reset' ) );

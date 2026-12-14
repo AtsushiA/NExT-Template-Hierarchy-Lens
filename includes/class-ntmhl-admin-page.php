@@ -130,6 +130,30 @@ final class NTMHL_Admin_Page {
 	}
 
 	/**
+	 * Returns the id of the row of a template, the target of the link of the
+	 * admin bar (F7-3-5).
+	 *
+	 * @param string $slug Template slug.
+	 * @return string
+	 */
+	public static function anchor( $slug ) {
+		return 'ntmhl-template-' . $slug;
+	}
+
+	/**
+	 * Returns the URL of the page in fallback order, at the row of a
+	 * template (F7-3-5).
+	 *
+	 * @param string $slug Template slug, or '' for the top of the page.
+	 * @return string
+	 */
+	public static function row_url( $slug ) {
+		$url = self::url( NTMHL_Template_Tree::MODE_FALLBACK );
+
+		return '' === $slug ? $url : $url . '#' . rawurlencode( self::anchor( $slug ) );
+	}
+
+	/**
 	 * Returns the display mode of the request: `logical` unless `fallback`
 	 * is asked for (F6-3).
 	 *
@@ -302,6 +326,7 @@ final class NTMHL_Admin_Page {
 		);
 
 		$empty = true;
+		$seen  = array();
 		foreach ( $sections as $section ) {
 			if ( array() === $section['rows'] ) {
 				continue;
@@ -316,7 +341,9 @@ final class NTMHL_Admin_Page {
 				);
 			}
 			foreach ( $section['rows'] as $row ) {
-				self::render_row( $row );
+				// Ids are unique: the first row of a template is the target.
+				self::render_row( $row, ! isset( $seen[ $row['slug'] ] ) );
+				$seen[ $row['slug'] ] = true;
 			}
 			echo '</tbody>';
 		}
@@ -334,16 +361,18 @@ final class NTMHL_Admin_Page {
 	/**
 	 * Renders the row of a template.
 	 *
-	 * @param array $row Row of NTMHL_Template_Tree.
+	 * @param array $row    Row of NTMHL_Template_Tree.
+	 * @param bool  $anchor Whether the row gets the id of the template.
 	 * @return void
 	 */
-	private static function render_row( array $row ) {
+	private static function render_row( array $row, $anchor = true ) {
 		$depth = (int) $row['depth'];
 
 		// On narrow screens the cells stack: the indentation of the node
 		// also applies to the cells below it (admin-page.css).
 		printf(
-			'<tr class="%1$s" data-slug="%2$s" data-parent="%3$s"%4$s><td class="column-template">',
+			'<tr%1$s class="%2$s" data-slug="%3$s" data-parent="%4$s"%5$s><td class="column-template">',
+			$anchor ? ' id="' . esc_attr( self::anchor( $row['slug'] ) ) . '"' : '', // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped here.
 			esc_attr( $row['exists'] ? 'ntmhl-hierarchy__row' : 'ntmhl-hierarchy__row is-missing' ),
 			esc_attr( $row['slug'] ),
 			esc_attr( (string) $row['parent'] ),
@@ -407,13 +436,14 @@ final class NTMHL_Admin_Page {
 	 * Returns the URL that opens a template in the Site Editor, as a click
 	 * on its row in the templates list (F6-5).
 	 *
-	 * @param string $id Template id, e.g. `twentytwentyfive//index`.
+	 * @param string $id        Template id, e.g. `twentytwentyfive//index`.
+	 * @param string $post_type `wp_template`, or `wp_template_part` (F7-3-3).
 	 * @return string
 	 */
-	public static function edit_url( $id ) {
+	public static function edit_url( $id, $post_type = 'wp_template' ) {
 		return add_query_arg(
 			array(
-				'p'      => rawurlencode( '/wp_template/' . $id ),
+				'p'      => rawurlencode( '/' . $post_type . '/' . $id ),
 				'canvas' => 'edit',
 			),
 			admin_url( 'site-editor.php' )

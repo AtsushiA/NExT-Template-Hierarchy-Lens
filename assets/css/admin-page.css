@@ -83,6 +83,19 @@
 	white-space: nowrap;
 }
 
+/* The row the admin bar links to (F7-3-5), below the admin bar. */
+.ntmhl-hierarchy__row {
+	scroll-margin-top: 48px;
+}
+
+.ntmhl-hierarchy__table .ntmhl-hierarchy__row:target > td {
+	background: #fcf9e8;
+}
+
+.ntmhl-hierarchy__table .ntmhl-hierarchy__row:target > td:first-child {
+	box-shadow: inset 4px 0 0 #dba617;
+}
+
 /*
  * Narrow screens: each row stacks its cells, the status and the template
  * used instead below the node, labelled, with the indentation of the node.

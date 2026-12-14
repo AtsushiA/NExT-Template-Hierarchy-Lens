@@ -2,9 +2,9 @@
 
 | 項目 | 内容 |
 |---|---|
-| 文書バージョン | 0.18 |
+| 文書バージョン | 0.19 |
 | 更新日 | 2026-12-14 |
-| ステータス | v1 を 0.1.0 としてリリース済み（決定内容は「12. 決定事項」）。v2（F5）を 0.2.0 としてリリース済み。v3（F6：テンプレート階層画面）を 0.3.0 としてリリース済み。0.3.1（狭い画面での表示の修正）をリリース済み。v4（F7：公開ページのアドミンバー）の仕様を確定（「12. 決定事項」Q11〜Q13）。M9 まで実装（「13. マイルストーン」） |
+| ステータス | v1 を 0.1.0 としてリリース済み（決定内容は「12. 決定事項」）。v2（F5）を 0.2.0 としてリリース済み。v3（F6：テンプレート階層画面）を 0.3.0 としてリリース済み。0.3.1（狭い画面での表示の修正）をリリース済み。v4（F7：公開ページのアドミンバー）の仕様を確定（「12. 決定事項」Q11〜Q13）。M10 まで実装（「13. マイルストーン」） |
 | 検証環境 | Local `test-ai`（管理画面 http://test-ai.local/wp-admin/ ／テンプレート一覧 `site-editor.php?p=/template`）／WordPress 7.2／PHP 8.3／テーマ unitone 28.10.3（ブロックテーマ） |
 
 ---
@@ -233,11 +233,11 @@ v1 では対応せず、v2（0.2.0）で対応する（「12. 決定事項」Q5�
 1. **表示する条件**（すべて満たすとき）
    - 公開ページで（`is_admin()` が false）、アドミンバーが表示されている（`is_admin_bar_showing()`）。埋め込み（`is_embed()`）とフィードには出さない。
    - ブロックテーマが有効（Q12）。
-   - ユーザーが `edit_theme_options` を持つ（Q11。コアの「サイトを編集」と同じ条件）。`ntmhl_admin_bar_capability` フィルターで権限を変えられる。
+   - ユーザーが `edit_theme_options` を持つ（Q11。コアの「サイトを編集」と同じ条件）。`ntmhl_admin_bar_capability` フィルターで権限を変えられる。権限を広げた場合も、サイトエディターとテンプレート階層画面へのリンクは `edit_theme_options` を持つユーザーにだけ付ける（開いても使えないため）。
 2. **アドミンバーの項目**（id `ntmhl-current-template`。コアの「サイトを編集」の右に置く）
    - ラベルは「テンプレート: {タイトル}」。編集済みのときは「（編集済み）」、ユーザー作成のときは「（ユーザー作成）」を後ろに付ける（F1 と同じ判定。`ntmhl_template_status` も効く）。
    - クリックすると、そのテンプレートをサイトエディターで開く（`site-editor.php?p=/wp_template/{id}&canvas=edit`。F6 と同じ）。
-   - ブロックテンプレートではなく PHP のファイルで表示されたとき（ブロックテーマが PHP テンプレートを持っていた場合や、プラグインが `template_include` で差し替えた場合）は、「PHP テンプレート: {ファイル名}」とし、リンクは付けない。
+   - ブロックテンプレートではなく PHP のファイルで表示されたとき（ブロックテーマが PHP テンプレートを持っていた場合や、プラグインが `template_include` で差し替えた場合）は、「PHP テンプレート: {ファイル名}」とし、リンクは付けない。`template_include` で差し替えられたときは、ドロップダウンの「テンプレート」にその旨を出し、「使われる順」には「使用中」を付けない（テンプレート階層が選んだものは使われていないため）。
 3. **ドロップダウン**（上から順に。各見出しは区切りとして出す）
    1. **テンプレート**：タイトル、スラッグ、編集状態、提供元を出す。
       - 提供元は、テーマのファイル（例：`templates/single.html`）、データベース（編集済み・ユーザー作成）、プラグイン（名前）のいずれか。
@@ -256,7 +256,7 @@ v1 では対応せず、v2（0.2.0）で対応する（「12. 決定事項」Q5�
       - Twenty Twenty-Five などはテンプレートの中身の多くをパターンで組んでいるため、どのファイルを直せばよいかが分かる。
    5. **テンプレート階層画面で見る**：F6 の画面をフォールバック順で開き、このテンプレートの行に移動して強調する（F6 の各行に `id="ntmhl-template-{slug}"` を付け、`:target` で強調する）。
 4. **表示の形**
-   - アドミンバー標準のドロップダウン（サブメニューとグループ）だけを使い、JS は使わない。アイコンは WP 7.2 で入ったアドミンバーの `icon` 引数で、コアのアイコンを指定する。
+   - アドミンバー標準のドロップダウン（サブメニューとグループ）だけを使い、JS は使わない。アイコンは WP 7.2 で入ったアドミンバーの `icon` 引数で、コアのアイコン（`core-admin/layout`）を指定する。
    - ドロップダウンが画面より長いときは、ドロップダウンの中をスクロールできるようにする。
    - 782px 以下ではコアがアドミンバーの多くの項目を隠すので、この項目もコアと同じく隠す。
 5. **しないこと**
@@ -333,7 +333,7 @@ v1 では対応せず、v2（0.2.0）で対応する（「12. 決定事項」Q5�
   ブログホーム                home               [編集済み]
     └ カテゴリー              category
       └ お知らせ              category-news      [ユーザー作成]  次点: category
-  単一投稿                    single             [編集済み]
+  個別投稿                    single             [編集済み]
 ニュース（news）
   ニュースアーカイブ          archive-news                       次点: archive
     └ ジャンル                taxonomy-genre     [ユーザー作成]  次点: archive
@@ -589,7 +589,7 @@ add_filter( 'get_entity_view_config_posttype_wp_template', function ( $data ) {
 
 | フック | 種類 | 引数 | 用途 |
 |---|---|---|---|
-| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | 編集状態の判定を上書きする。v2 からテンプレートパーツにも適用し、第 3 引数 `$post_type`（`wp_template` か `wp_template_part`）で区別できるようにした |
+| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | 編集状態の判定を上書きする。v2 からテンプレートパーツにも適用し、第 3 引数 `$post_type`（`wp_template` か `wp_template_part`）で区別できるようにした。v3 からテンプレート階層画面（F6）、v4 から公開ページのアドミンバー（F7）にも適用する |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | タクソノミーを配置する投稿タイプを決める（共有タクソノミー向け） |
 | `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom`<br>`$placement`：`group`、`parent`、`weight`（兄弟間の順序）、`taxonomy` | グループ・親・並び順を個別に上書きする。祖先の計算にも適用されるので、親を変えると子孫の深さと順序も変わる。型が合わない値は元の値に戻す |
 | `ntmhl_candidate_templates` | filter | `string[] $slugs`（5.6 の候補） | テンプレート階層画面（F6）に未作成の節として出すテンプレートを増減する。v3 で追加 |
@@ -659,7 +659,7 @@ README.md  README.en.md  SPEC.md
 
 ```
 [PHP]
- ├ add_action( 'template_redirect' ) → NTMHL_Admin_Bar::maybe_trace()   ※ F7-1 の条件を満たすリクエストだけ
+ ├ add_action( 'template_redirect', …, PHP_INT_MAX ) → NTMHL_Admin_Bar::maybe_trace()   ※ F7-1 の条件を満たすリクエストだけ
  │    ├ add_filter( "{$type}_template", 記録, PHP_INT_MAX, 3 )   ※ get_query_template() の全種類
  │    │    └ 種類、候補（`.php` を外したスラッグ）、結果のパスを呼ばれた順に記録する
  │    ├ add_filter( 'template_include', 記録, PHP_INT_MAX )        ※ 最終的に読み込むファイル
@@ -675,7 +675,8 @@ README.md  README.en.md  SPEC.md
 - ブロックテンプレートが見つかると、コアはグローバル変数 `$_wp_current_template_id` にその id を入れ、結果のパスは `template-canvas.php` になる。コアのアドミンバー「サイトを編集」も同じ変数を使っている（6.3 から）。
 - ブロックテーマは、テンプレートの HTML を `wp_head` より前に作る（`template-canvas.php`）。そのため、アドミンバーを描画する `wp_footer` の時点では、パーツとパターンの記録が揃っている。
 - パーツの記録には、コアの `render_block_core_template_part_post`（データベース）、`_file`（テーマのファイル）、`_none`（見つからない）を使う。引数のパーツ id と属性から、スラッグ、エリア、提供元が分かる。
-- パターンの記録は、`render_block_data` で `core/pattern` ブロックの `slug` 属性を拾う。タイトルとファイルのパスは `WP_Block_Patterns_Registry` の登録情報（`title`、`filePath`）から取る。
+- パターンの記録は、`render_block_data` で `core/pattern` ブロックの `slug` 属性を拾う。タイトルは `WP_Block_Patterns_Registry` の登録情報から取る。ファイルのパスは、有効なテーマ（子テーマなら子 → 親の順）の `WP_Theme::get_block_patterns()` から取る。レジストリはパターンの中身を読んだ時点で `filePath` を消すので、描画した後には使えない（M10 で確認）。
+- 記録は `template_redirect` の最後（`PHP_INT_MAX`）に始める。ほかのコールバックが `get_query_template()` を呼んでも、テンプレートローダーの記録に混ざらないようにするため。
 - 記録と整理（`NTMHL_Template_Trace`）は WordPress に依存しない形にし、Unit テストで「記録 → 表示内容」を確かめられるようにする。アドミンバーへの追加（`NTMHL_Admin_Bar`）は Integration テストで確かめる。
 - 記録はリクエストの間のメモリだけに持ち、保存しない。
 
@@ -837,8 +838,8 @@ v3 の画面の作り方は、着手時に WP 7.2 を調べたうえで PHP の�
 | M7 | F6 の画面：メニュー、描画、モードと未作成の切り替え、スタイル、日本語訳 | F6 の 1〜8 が実画面で動く。9.1 の画面の項目が通る。**完了（2026-12-13）**：Integration 47 件。開発環境の実画面（英語・日本語）で確認 |
 | M8 | E2E、README、SPEC | 9.2 の 11〜14 が通る → 0.3.0（v3）をリリース。**完了（2026-12-14）**：E2E 14 件、Plugin Check（エラーなし）。0.3.0 を [GitHub Releases](https://github.com/AtsushiA/NExT-Template-Hierarchy-Lens/releases/tag/0.3.0) で公開 |
 | M9 | F7 の記録と整理：`NTMHL_Template_Trace`（使われる順、パーツ、パターン、PHP テンプレート） | 9.1 の F7 の Unit テストが通る。**完了（2026-12-14）**：Unit 91 件（記録と整理の 17 件を追加）。フックの登録は M10 の `NTMHL_Admin_Bar` で行う |
-| M10 | F7 の表示：`NTMHL_Admin_Bar`（表示する条件、ノード、リンク、編集状態）、スタイル、F6 の行のアンカーと強調、日本語訳 | F7 の 1〜5 が実画面で動く。9.1 の F7 の Integration テストが通る |
-| M11 | E2E、README、SPEC | 9.2 の 16〜19 と 9.3 の F7 の項目が通る → 0.4.0（v4）をリリース |
+| M10 | F7 の表示：`NTMHL_Admin_Bar`（表示する条件、ノード、リンク、編集状態）、スタイル、F6 の行のアンカーと強調、日本語訳 | F7 の 1〜5 が実画面で動く。9.1 の F7 の Integration テストが通る。**完了（2026-12-14）**：Integration 57 件（アドミンバーの 10 件を追加）。開発環境（Ipsum、英語）と Local の test-ai（unitone、日本語）の実画面で確認。パターンのパスは `WP_Theme::get_block_patterns()` から取るよう変更（7.8） |
+| M11 | E2E、README の仕上げ、SPEC | 9.2 の 16〜19 と 9.3 の F7 の項目が通る → 0.4.0（v4）をリリース |
 
 ---
 
@@ -864,3 +865,4 @@ v3 の画面の作り方は、着手時に WP 7.2 を調べたうえで PHP の�
 | 0.16 | 2026-12-14 | 0.3.1 のリリースに合わせて、ステータスを更新 |
 | 0.17 | 2026-12-14 | v4 の仕様を追加：F7 公開ページのアドミンバー（Show Current Template を参考に、ブロックテーマ向けに使用中のテンプレート・使われる順・パーツ・パターンを表示）、目的 G4、画面（6.4）、構成（7.8）、`ntmhl_admin_bar_capability`（7.5）、テスト（9.1〜9.3）、リスク R9〜R11、決定事項 Q11〜Q13、M9〜M11。これまでスコープ外としていた「フロント画面で使われているテンプレートを表示する」を v4 の対象に変更（10.2） |
 | 0.18 | 2026-12-14 | M9 を完了。マイルストーンの表の途中にあった空行（M4・M5・M8 の後）を削除 |
+| 0.19 | 2026-12-14 | M10 を完了。F7-1（権限を広げたときのリンク）、F7-2（`template_include` での差し替え）、F7-4（アイコン）、7.5（`ntmhl_template_status` の適用先）、7.8（記録の開始位置、パターンのパスの取り方）を実装に合わせて更新。README（日本語・英語）にアドミンバーを追記（M11 から前倒し）。5 章の表示例の「単一投稿」をコアの訳語「個別投稿」に |

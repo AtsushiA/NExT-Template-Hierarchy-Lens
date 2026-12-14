@@ -2,7 +2,7 @@
 
 [English](README.en.md) | 日本語
 
-サイトエディターの「テンプレート」一覧に、**編集済みのバッジ**、**編集済みだけの絞り込み**、**テンプレート階層のツリー表示**を追加するプラグインです。テンプレートパーツの一覧にも、編集済みのバッジと絞り込みを追加します。外観 ＞ **テンプレート階層** の専用画面では、まだ作っていないテンプレートも含めて階層全体を見渡せます。
+サイトエディターの「テンプレート」一覧に、**編集済みのバッジ**、**編集済みだけの絞り込み**、**テンプレート階層のツリー表示**を追加するプラグインです。テンプレートパーツの一覧にも、編集済みのバッジと絞り込みを追加します。外観 ＞ **テンプレート階層** の専用画面では、まだ作っていないテンプレートも含めて階層全体を見渡せます。ログインして公開ページを見ているときは、**アドミンバー**にそのページで使われているテンプレートを表示します。
 
 テーマのテンプレートをどれだけ編集したか、どのテンプレートがどの投稿タイプの、どの画面用なのかを、一覧のまま確かめられます。
 
@@ -22,6 +22,13 @@
   - 「論理ツリー」（投稿タイプごと）と「フォールバック順」（WordPress が実際に代わりを探す順）を切り替えられます。
   - 「未作成を隠す」で、既存のテンプレートだけのツリーにできます。
   - タイトルをクリックすると、そのテンプレートをサイトエディターで開きます。
+- **公開ページのアドミンバー** — ログインして公開ページを見ているとき、アドミンバーの「サイトを編集」の右に「テンプレート: 個別投稿（編集済み）」のように、そのページの表示に使われているテンプレートを出します（0.4.0 から）。クリックするとサイトエディターで開きます。マウスを乗せると、次の内容が分かります。
+  - **テンプレート**：スラッグ、編集状態、提供元（テーマのファイル `templates/single.html`／データベース／プラグイン）、テーマ（子テーマなら親テーマも）
+  - **使われる順**：WordPress がこのページのために探したテンプレートを、優先度の高い順に ✓（あり）／✗（未作成）付きで並べ、実際に使ったものに「使用中」を付けます（例：`single-post-hello` ✗ → `single-post` ✗ → `single` ✓ 使用中）
+  - **テンプレートパーツ**：読み込まれたパーツ（入れ子も含む）を、エリアと編集状態付きで。見つからないパーツは「見つかりません」と出します
+  - **パターン**：読み込まれたパターンと、テーマのファイル（例：`patterns/header.php`）。どのファイルを直せばよいかが分かります
+  - **テンプレート階層画面で見る**：テンプレート階層画面のフォールバック順を開き、このテンプレートの行を強調します
+  - PHP のテンプレートで表示されたときは「PHP テンプレート: single.php」と出します。参考にした [Show Current Template](https://wordpress.org/plugins/show-current-template/) のブロックテーマ版です
 - **テンプレートパーツにも対応** — パターン ＞ テンプレートパーツ の一覧にも、同じバッジと「編集状態」フィルターを追加します（ツリーと「次点」はテンプレートだけ）。
 - **コアの画面に追加するだけ** — サイトエディターの公開 API（Entity Fields API とビュー設定）を使い、コアのビューやフィールドを削除・上書きしません。無効化すれば追加分が消えるだけです。
 - **日本語訳を同梱**
@@ -47,6 +54,8 @@
 | フォールバック順 | `themes.php?page=ntmhl-hierarchy&mode=fallback` |
 | 未作成を隠す | 上の URL に `&missing=0` を付ける |
 
+公開ページの**アドミンバー**の項目は、テーマの編集権限（`edit_theme_options`）がある人に、ブロックテーマのときだけ表示されます。ユーザーのプロフィールで「サイトを見るときにツールバーを表示する」が有効なことが前提です。権限は `ntmhl_admin_bar_capability` フィルターで変えられます。
+
 サイトエディター ＞ パターン ＞ **テンプレートパーツ**（`/wp-admin/site-editor.php?p=/pattern&postType=wp_template_part&categoryId=all-parts`）の一覧と、ヘッダー・フッターなどのエリアごとの一覧にも、「編集状態」の列（バッジ）とフィルターが加わります。
 
 ---
@@ -63,7 +72,7 @@
   ブログホーム              home            [編集済み]
     └ カテゴリー            category
       └ お知らせ            category-news   [ユーザー作成]   次点：category
-  単一投稿                  single          [編集済み]
+  個別投稿                  single          [編集済み]
 ニュース（news）
   ニュースアーカイブ        archive-news                     次点：archive
     └ ジャンル              taxonomy-genre  [ユーザー作成]   次点：archive
@@ -89,7 +98,7 @@
 
 1. [Releases](https://github.com/AtsushiA/NExT-Template-Hierarchy-Lens/releases) から `next-template-hierarchy-lens-x.y.z.zip` をダウンロード
 2. WordPress 管理画面 ＞ プラグイン ＞ 新規追加 ＞ プラグインのアップロード で zip をアップロードし、有効化
-3. サイトエディター ＞ テンプレート、または 外観 ＞ テンプレート階層 を開く
+3. サイトエディター ＞ テンプレート、または 外観 ＞ テンプレート階層 を開く。公開ページでは、アドミンバーにテンプレートが表示されます
 
 ---
 
@@ -101,7 +110,10 @@
 - テンプレートパーツはツリー表示の対象外です（コアがエリアごとに分類しているため）。
 - サイトエディターの「テンプレート階層」ビューでは、まだ作っていないテンプレートは行にならず、子孫のパンくずで示します。未作成のテンプレートも節として見るには、外観 ＞ テンプレート階層 を使ってください。
 - テンプレート階層画面は表示だけを行います。未作成の節からテンプレートを作る機能はありません（コアに、スラッグを指定して作成画面を開く方法がないため）。作るときは、サイトエディターの「新しいテンプレートを追加」を使ってください。
-- テンプレート階層画面のフォールバック順は、WordPress の `get_template_hierarchy()` が返す順です。`template_include` などで表示するテンプレートを変えているサイトでは、実際の表示と異なることがあります。
+- テンプレート階層画面のフォールバック順は、WordPress の `get_template_hierarchy()` が返す順です。`template_include` などで表示するテンプレートを変えているサイトでは、実際の表示と異なることがあります。アドミンバーでは、実際に表示されたファイルを「PHP テンプレート」として出します。
+- アドミンバーの項目はブロックテーマだけに表示します。クラシックテーマでは Show Current Template などを使ってください。
+- 幅 782px 以下の画面では、コアがアドミンバーの多くの項目を隠すのに合わせて、この項目も表示しません。
+- ログイン中のユーザーのページまでキャッシュするプラグインやサーバーでは、アドミンバーの内容が別のページのものになることがあります。通常のページキャッシュはログイン中のユーザーを対象外にしているので、問題になりません。
 
 ---
 
@@ -109,11 +121,12 @@
 
 | フック | 種類 | 引数 | 用途 |
 |---|---|---|---|
-| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | 編集状態（`theme`／`plugin`／`customized`／`user`）の判定を上書きする。`$post_type` は `wp_template` か `wp_template_part`（0.2.0 から。テンプレートパーツにも適用）。0.3.0 からテンプレート階層画面にも適用 |
+| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | 編集状態（`theme`／`plugin`／`customized`／`user`）の判定を上書きする。`$post_type` は `wp_template` か `wp_template_part`（0.2.0 から。テンプレートパーツにも適用）。0.3.0 からテンプレート階層画面、0.4.0 から公開ページのアドミンバーにも適用 |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | タクソノミーを置く投稿タイプを決める。共有タクソノミーを特定の投稿タイプのアーカイブの下に置きたいときに使う |
 | `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom` | テンプレートのグループ・親・並び順（`group`、`parent`、`weight`、`taxonomy`）を個別に上書きする |
 | `ntmhl_enabled_views` | filter | `string[] $views` | 追加するビュー（`ntmhl-customized`、`ntmhl-tree`）を減らす。テンプレート階層画面だけを使うなら `ntmhl-tree` を外せる |
 | `ntmhl_candidate_templates` | filter | `string[] $slugs` | テンプレート階層画面に、未作成でも節として出すテンプレートを増減する（0.3.0 から）。既定は標準テンプレートと、投稿タイプ・タクソノミーごとのテンプレート |
+| `ntmhl_admin_bar_capability` | filter | `string $capability`（既定：`edit_theme_options`） | 公開ページのアドミンバーにテンプレートを出す権限を変える（0.4.0 から）。`edit_theme_options` を持たないユーザーには、サイトエディターとテンプレート階層画面へのリンクを付けない |
 
 ```php
 // 共有タクソノミー「area」を、ニュースのアーカイブの下に置く。
@@ -124,6 +137,11 @@ add_filter( 'ntmhl_taxonomy_post_type', function ( $post_type, $taxonomy ) {
 // 「編集済み」ビューを追加しない。
 add_filter( 'ntmhl_enabled_views', function ( $views ) {
 	return array_diff( $views, array( 'ntmhl-customized' ) );
+} );
+
+// 編集者にも、公開ページのアドミンバーでテンプレートを見せる。
+add_filter( 'ntmhl_admin_bar_capability', function () {
+	return 'edit_others_posts';
 } );
 ```
 
@@ -151,9 +169,12 @@ includes/
   class-ntmhl-view-config.php        … サイドバーのビューの追加
   class-ntmhl-template-tree.php      … テンプレート階層画面のツリー（未作成を含む、論理／フォールバック順）
   class-ntmhl-admin-page.php         … 外観 ＞ テンプレート階層 の登録と描画
+  class-ntmhl-template-trace.php     … 公開ページで使われたテンプレート・候補・パーツ・パターンの記録と整理
+  class-ntmhl-admin-bar.php          … 公開ページのアドミンバーの表示条件と項目
 assets/js/template-fields.js         … フィールドの表示（ビルド不要の ES モジュール）
 assets/css/template-fields.css       … バッジとツリーのスタイル
 assets/css/admin-page.css            … テンプレート階層画面のスタイル
+assets/css/admin-bar.css             … 公開ページのアドミンバーのスタイル
 languages/                           … 翻訳ファイル
 ```
 

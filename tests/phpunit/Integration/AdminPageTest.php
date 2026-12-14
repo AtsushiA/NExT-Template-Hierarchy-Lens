@@ -177,7 +177,12 @@ final class AdminPageTest extends WP_UnitTestCase {
 		// Groups as row headings, missing templates marked.
 		$this->assertStringContainsString( '<th scope="rowgroup" colspan="3">Site-wide</th>', $html );
 		$this->assertStringContainsString( '<th scope="rowgroup" colspan="3">News (news)</th>', $html );
-		$this->assertMatchesRegularExpression( '#<tr class="ntmhl-hierarchy__row is-missing" data-slug="archive-news" data-parent="">.*?Archive: News.*?Not created#', $html );
+		$this->assertMatchesRegularExpression( '#<tr id="ntmhl-template-archive-news" class="ntmhl-hierarchy__row is-missing" data-slug="archive-news" data-parent="">.*?Archive: News.*?Not created#', $html );
+
+		// Each row is the target of its template, once (F7-3-5).
+		preg_match_all( '#<tr id="([^"]+)"#', $html, $ids );
+		$this->assertContains( NTMHL_Admin_Page::anchor( 'single' ), $ids[1] );
+		$this->assertSame( array_unique( $ids[1] ), $ids[1] );
 
 		// Existing templates open in the Site Editor.
 		$this->assertStringContainsString( 'href="' . esc_url( admin_url( 'site-editor.php?p=%2Fwp_template%2Ftwentytwentyfive%2F%2Findex&canvas=edit' ) ) . '">Index</a>', $html );
@@ -210,7 +215,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '#<p class="ntmhl-hierarchy__count">\d+ templates</p>#', $html );
 
 		// `single` falls back to `index`, shown with the chain.
-		$this->assertMatchesRegularExpression( '#data-slug="single" data-parent="index" style="--ntmhl-indent: 1.25em">.*?<td class="column-uses" data-colname="Used instead"><code class="ntmhl-fallback" title="Order of use \(✓ exists, ✗ not created\): single ✓ › singular ✗ › index ✓">index</code>#', $html );
+		$this->assertMatchesRegularExpression( '#<tr id="ntmhl-template-single" class="ntmhl-hierarchy__row" data-slug="single" data-parent="index" style="--ntmhl-indent: 1.25em">.*?<td class="column-uses" data-colname="Used instead"><code class="ntmhl-fallback" title="Order of use \(✓ exists, ✗ not created\): single ✓ › singular ✗ › index ✓">index</code>#', $html );
 	}
 
 	/**

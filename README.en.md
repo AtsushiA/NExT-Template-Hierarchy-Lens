@@ -2,7 +2,7 @@
 
 English | [日本語](README.md)
 
-Adds **badges for customized templates**, **a filter for customized templates only**, and **a tree view of the template hierarchy** to the Templates list of the Site Editor. The list of template parts gets the badges and the filter too. The **Appearance > Template hierarchy** screen shows the whole hierarchy, templates not created yet included.
+Adds **badges for customized templates**, **a filter for customized templates only**, and **a tree view of the template hierarchy** to the Templates list of the Site Editor. The list of template parts gets the badges and the filter too. The **Appearance > Template hierarchy** screen shows the whole hierarchy, templates not created yet included. On public pages, the **admin bar** shows the template the page was displayed with.
 
 See which theme templates were edited, and which post type and screen each template is for, right from the list.
 
@@ -22,6 +22,13 @@ See which theme templates were edited, and which post type and screen each templ
   - Switch between the "Logical tree" (by post type) and the "Fallback order" (the order in which WordPress actually looks for a replacement).
   - "Hide missing templates" leaves only the existing templates in the tree.
   - Click a title to open the template in the Site Editor.
+- **Admin bar of public pages** — When you view a public page while logged in, the admin bar shows the template the page was displayed with, right of "Edit Site": "Template: Single Posts (Customized)" (since 0.4.0). Click it to open the template in the Site Editor. Hover it to see:
+  - **Template**: slug, customization status, source (theme file `templates/single.html` / database / plugin), and the theme (and its parent for a child theme)
+  - **Order of use**: the templates WordPress looked for on this page, most specific first, marked as existing (✓) or not created (✗), with "In use" on the one it used (for example `single-post-hello` ✗ → `single-post` ✗ → `single` ✓ In use)
+  - **Template parts**: the parts loaded, nested ones included, with their area and status. Parts that do not exist are shown as "Not found"
+  - **Patterns**: the patterns loaded, with their file in the theme (for example `patterns/header.php`): you know which file to edit
+  - **View in the template hierarchy screen**: opens the fallback order of the template hierarchy screen, with the row of this template highlighted
+  - Pages displayed with a PHP template show "PHP template: single.php". It is the block theme counterpart of [Show Current Template](https://wordpress.org/plugins/show-current-template/), which inspired it
 - **Template parts too** — The list of Patterns > Template parts gets the same badges and "Customization" filter (the tree and the fallback are for templates only).
 - **Only adds to the core screen** — Built on the public APIs of the Site Editor (Entity Fields API and view configuration). It never removes or overrides the views or fields of core: deactivating the plugin only removes what it added.
 - **Japanese translation included**
@@ -46,6 +53,8 @@ Appearance > **Template hierarchy** (`/wp-admin/themes.php?page=ntmhl-hierarchy`
 | Logical tree (default) | `themes.php?page=ntmhl-hierarchy` |
 | Fallback order | `themes.php?page=ntmhl-hierarchy&mode=fallback` |
 | Hide missing templates | Add `&missing=0` to the URLs above |
+
+The item of the **admin bar** of public pages is shown to users who can edit the theme (`edit_theme_options`), with block themes only. The "Show Toolbar when viewing site" option of the user profile must be on. The `ntmhl_admin_bar_capability` filter changes the capability.
 
 In Site Editor > Patterns > **Template parts** (`/wp-admin/site-editor.php?p=/pattern&postType=wp_template_part&categoryId=all-parts`), the list of all parts and the lists of the areas (header, footer…) get the "Customization" column (badges) and filter too.
 
@@ -89,7 +98,7 @@ In the actual fallback, `taxonomy-genre` falls back to `taxonomy`, then `archive
 
 1. Download `next-template-hierarchy-lens-x.y.z.zip` from [Releases](https://github.com/AtsushiA/NExT-Template-Hierarchy-Lens/releases)
 2. In the admin, go to Plugins > Add New > Upload Plugin, upload the zip and activate it
-3. Open Site Editor > Templates, or Appearance > Template hierarchy
+3. Open Site Editor > Templates, or Appearance > Template hierarchy. On public pages, the admin bar shows the template
 
 ---
 
@@ -101,7 +110,10 @@ In the actual fallback, `taxonomy-genre` falls back to `taxonomy`, then `archive
 - Template parts are not part of the tree (core groups them by area).
 - In the "Template hierarchy" view of the Site Editor, templates that do not exist are not rows: they appear in the breadcrumb of their descendants. To see them as nodes, use Appearance > Template hierarchy.
 - The template hierarchy screen only displays. It cannot create a template from a missing node (core has no URL that opens the creation of a template by slug): use "Add new template" in the Site Editor.
-- The fallback order of the template hierarchy screen is the one `get_template_hierarchy()` returns. Sites that change the template shown with `template_include` or similar may render something else.
+- The fallback order of the template hierarchy screen is the one `get_template_hierarchy()` returns. Sites that change the template shown with `template_include` or similar may render something else. The admin bar shows the file actually displayed, as "PHP template".
+- The item of the admin bar is for block themes only. With classic themes, use Show Current Template or similar.
+- On screens 782px wide or less, the item is hidden, as core hides most items of the admin bar.
+- Plugins or servers that cache pages for logged-in users too may show the admin bar of another page. Usual page caches leave logged-in users out, so they are not a problem.
 
 ---
 
@@ -109,11 +121,12 @@ In the actual fallback, `taxonomy-genre` falls back to `taxonomy`, then `archive
 
 | Hook | Type | Arguments | Use |
 |---|---|---|---|
-| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | Overrides the customization status (`theme` / `plugin` / `customized` / `user`). `$post_type` is `wp_template` or `wp_template_part` (since 0.2.0, which applies it to template parts too). Since 0.3.0, also applied on the template hierarchy screen |
+| `ntmhl_template_status` | filter | `string $status, array $template_data, string $post_type` | Overrides the customization status (`theme` / `plugin` / `customized` / `user`). `$post_type` is `wp_template` or `wp_template_part` (since 0.2.0, which applies it to template parts too). Since 0.3.0, also applied on the template hierarchy screen, and since 0.4.0 in the admin bar of public pages |
 | `ntmhl_taxonomy_post_type` | filter | `?string $post_type, string $taxonomy, string[] $object_types` | Chooses the post type a taxonomy goes under, for example to put a shared taxonomy under the archive of one post type |
 | `ntmhl_template_node` | filter | `array $placement, string $slug, bool $is_custom` | Overrides the group, parent and order (`group`, `parent`, `weight`, `taxonomy`) of a template |
 | `ntmhl_enabled_views` | filter | `string[] $views` | Leaves out views of the plugin (`ntmhl-customized`, `ntmhl-tree`). Leave out `ntmhl-tree` if you only use the template hierarchy screen |
 | `ntmhl_candidate_templates` | filter | `string[] $slugs` | Adds or removes the templates the template hierarchy screen shows even when they do not exist (since 0.3.0). By default: the standard templates, and the templates of each post type and taxonomy |
+| `ntmhl_admin_bar_capability` | filter | `string $capability` (default: `edit_theme_options`) | Changes the capability needed to see the template in the admin bar of public pages (since 0.4.0). Users without `edit_theme_options` get no links to the Site Editor and the template hierarchy screen |
 
 ```php
 // Put the shared taxonomy "area" under the archive of news.
@@ -124,6 +137,11 @@ add_filter( 'ntmhl_taxonomy_post_type', function ( $post_type, $taxonomy ) {
 // Do not add the "Customized" view.
 add_filter( 'ntmhl_enabled_views', function ( $views ) {
 	return array_diff( $views, array( 'ntmhl-customized' ) );
+} );
+
+// Let editors see the template in the admin bar of public pages too.
+add_filter( 'ntmhl_admin_bar_capability', function () {
+	return 'edit_others_posts';
 } );
 ```
 
@@ -151,9 +169,12 @@ includes/
   class-ntmhl-view-config.php        … Views of the sidebar
   class-ntmhl-template-tree.php      … Tree of the template hierarchy screen (missing templates, logical / fallback order)
   class-ntmhl-admin-page.php         … Appearance > Template hierarchy
+  class-ntmhl-template-trace.php     … Record of the templates, candidates, parts and patterns of a public page
+  class-ntmhl-admin-bar.php          … Item of the admin bar of public pages
 assets/js/template-fields.js         … Rendering of the fields (ES module, no build step)
 assets/css/template-fields.css       … Styles of the badges and the tree
 assets/css/admin-page.css            … Styles of the template hierarchy screen
+assets/css/admin-bar.css             … Styles of the admin bar of public pages
 languages/                           … Translations
 ```
 
