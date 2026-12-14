@@ -80,12 +80,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Check what is distributed: the files of the release zip (the
+      # repository minus .distignore, as in release.yml), in a directory
+      # named after the slug (= text domain). The dev files (.wp-env.json,
+      # phpcs.xml.dist, .github, SPEC.md…) are not in the zip.
+      - name: Build the plugin directory
+        run: |
+          mkdir -p build
+          rsync -a --exclude-from=.distignore --exclude=build ./ build/next-template-hierarchy-lens/
+          find build/next-template-hierarchy-lens -type f | sort
+          # The .wp-env.json of the repository loads the repository itself
+          # as a plugin: the action would activate two copies of the plugin.
+          rm .wp-env.json
       - uses: wordpress/plugin-check-action@v1
         with:
-          # The checkout directory (NExT-Template-Hierarchy-Lens) is not the
-          # slug (= text domain).
+          build-dir: build/next-template-hierarchy-lens
           slug: next-template-hierarchy-lens
-          exclude-directories: 'vendor,tests,node_modules,bin,artifacts'
           # plugin_repo runs the checks of the WordPress.org Plugin Directory
           # (readme.txt, plugin header, files of the zip).
           categories: |
