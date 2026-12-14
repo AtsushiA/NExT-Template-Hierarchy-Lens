@@ -102,6 +102,8 @@ final class NTMHL_Status_Resolver {
 		 * @since 0.2.0 Also applied to template parts, with `$post_type`.
 		 * @since 0.3.0 Also applied on the template hierarchy screen, where
 		 *              `$data` holds the properties of the template.
+		 * @since 0.4.0 Also applied in the admin bar of public pages, with
+		 *              the same properties.
 		 *
 		 * @param string $status    `theme`, `plugin`, `customized` or `user`.
 		 * @param array  $data      Prepared REST response data of the template,
