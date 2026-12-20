@@ -1,0 +1,40 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "NExT Template Hierarchy Lens",
+		"description": "The Templates list of the Site Editor with the badges, the filter and the tree view of the template hierarchy.",
+		"author": "next-season",
+		"categories": [
+			"Site Editor"
+		]
+	},
+	"landingPage": "/wp-admin/site-editor.php?p=%2Ftemplate",
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "latest"
+	},
+	"features": {
+		"networking": true
+	},
+	"login": true,
+	"steps": [
+		{
+			"step": "setSiteLanguage",
+			"language": "ja"
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "next-template-hierarchy-lens"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\nrequire_once '/wordpress/wp-load.php';\n\n// Demo data, as if saved in the Site Editor: the theme template \"single\" and the\n// template part \"footer\" customized, and a template for \"Hello world!\" created.\nwp_set_current_user( 1 );\n$ntmhl_theme = get_stylesheet();\n\n$ntmhl_save = function ( $type, $slug, $title, $content, $terms = array(), $meta = array() ) use ( $ntmhl_theme ) {\n\t$id = wp_insert_post(\n\t\tarray(\n\t\t\t'post_type'    => $type,\n\t\t\t'post_name'    => $slug,\n\t\t\t'post_title'   => $title,\n\t\t\t'post_status'  => 'publish',\n\t\t\t'post_content' => $content,\n\t\t)\n\t);\n\tif ( ! $id || is_wp_error( $id ) ) {\n\t\treturn;\n\t}\n\twp_set_post_terms( $id, $ntmhl_theme, 'wp_theme' );\n\tforeach ( $terms as $taxonomy => $term ) {\n\t\twp_set_post_terms( $id, $term, $taxonomy );\n\t}\n\tforeach ( $meta as $key => $value ) {\n\t\tupdate_post_meta( $id, $key, $value );\n\t}\n};\n\n$ntmhl_single = get_block_template( $ntmhl_theme . '//single' );\nif ( $ntmhl_single && 'theme' === $ntmhl_single->source ) {\n\t$ntmhl_save( 'wp_template', 'single', $ntmhl_single->title, $ntmhl_single->content );\n\n\t$ntmhl_post = get_page_by_path( 'hello-world', OBJECT, 'post' );\n\tif ( $ntmhl_post ) {\n\t\t$ntmhl_save(\n\t\t\t'wp_template',\n\t\t\t'single-post-hello-world',\n\t\t\t/* translators: Custom template title in the Site Editor. 1: Post type singular name, 2: Post title. */\n\t\t\tsprintf( __( '%1$s: %2$s' ), get_post_type_object( 'post' )->labels->singular_name, $ntmhl_post->post_title ),\n\t\t\t$ntmhl_single->content,\n\t\t\tarray(),\n\t\t\tarray( 'is_wp_suggestion' => true )\n\t\t);\n\t}\n}\n\n$ntmhl_footer = get_block_template( $ntmhl_theme . '//footer', 'wp_template_part' );\nif ( $ntmhl_footer && 'theme' === $ntmhl_footer->source ) {\n\t$ntmhl_save( 'wp_template_part', 'footer', $ntmhl_footer->title, $ntmhl_footer->content, array( 'wp_template_part_area' => $ntmhl_footer->area ) );\n}\n\n// Skip the welcome guides of the Site Editor.\nupdate_user_meta(\n\t1,\n\t$GLOBALS['wpdb']->get_blog_prefix() . 'persisted_preferences',\n\tarray(\n\t\t'core/edit-site' => array(\n\t\t\t'welcomeGuide'         => false,\n\t\t\t'welcomeGuidePage'     => false,\n\t\t\t'welcomeGuideStyles'   => false,\n\t\t\t'welcomeGuideTemplate' => false,\n\t\t),\n\t\t'_modified'      => gmdate( 'c' ),\n\t)\n);\n"
+		}
+	]
+}
