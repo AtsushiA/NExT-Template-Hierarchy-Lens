@@ -243,7 +243,10 @@ npx wp-env run cli --env-cwd=wp-content/plugins/NExT-template-hierarchy-lens wp 
 ### CI / リリース
 
 - `main` への push と pull request で、GitHub Actions が phpcs、PHPUnit（WordPress latest × PHP 8.3／8.4、nightly）、Plugin Check（WordPress.org の審査と同じ plugin_repo を含む）、E2E を実行します。
-- `0.1.0` のようなタグを push すると、プラグインの zip を作って GitHub Release に添付します。タグとプラグインのバージョンが一致しない場合は止まります。
+- `0.1.0` のようなタグを push すると、プラグインの zip を作って GitHub Release に添付します。タグのバージョンが、プラグインヘッダーの `Version`、`NTMHL_VERSION`、readme.txt の `Stable tag` のどれかと違う場合は止まります。
+- GitHub Release を作ったあと、[10up/action-wordpress-plugin-deploy](https://github.com/10up/action-wordpress-plugin-deploy) で WordPress.org の SVN にアップロードします。zip と同じファイルを `trunk/` と `tags/x.y.z/` に、`.wordpress-org/` の画像を `assets/` に置きます。`tags/x.y.z/` がすでにあるときは何もしません。
+  - リポジトリの Secrets に `SVN_USERNAME`（WordPress.org のユーザー名）と `SVN_PASSWORD`（WordPress.org のプロフィールの「Account & Security」で作る SVN 用のパスワード）が必要です。
+  - アップロードのジョブは GitHub の環境 `wordpress-org` で動きます。リポジトリの設定でこの環境に承認者（Required reviewers）を指定すると、アップロードの前に承認を待ちます。
 
 ---
 
