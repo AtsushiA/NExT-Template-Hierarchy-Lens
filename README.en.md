@@ -2,6 +2,8 @@
 
 English | [日本語](README.md)
 
+[![Try in WordPress Playground](https://img.shields.io/badge/Try_in-WordPress_Playground-3858e9?logo=wordpress&logoColor=white)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/AtsushiA/NExT-Template-Hierarchy-Lens/main/.wordpress-org/blueprints/blueprint.json)
+
 Adds **badges for customized templates**, **a filter for customized templates only**, and **a tree view of the template hierarchy** to the Templates list of the Site Editor. The list of template parts gets the badges and the filter too. The **Appearance > Template hierarchy** screen shows the whole hierarchy, templates not created yet included. On public pages, the **admin bar** shows the template the page was displayed with.
 
 See which theme templates were edited, and which post type and screen each template is for, right from the list.
@@ -100,6 +102,8 @@ In the actual fallback, `taxonomy-genre` falls back to `taxonomy`, then `archive
 2. In the admin, go to Plugins > Add New > Upload Plugin, upload the zip and activate it
 3. Open Site Editor > Templates, or Appearance > Template hierarchy. On public pages, the admin bar shows the template
 
+To try it without installing, click "Try in WordPress Playground" at the top. It installs the plugin from WordPress.org in a WordPress running in your browser ([WordPress Playground](https://wordpress.org/playground/)) and opens the Templates list of the Site Editor. So that you see the badges, the "Single Posts" template and the footer template part are customized, and a template for the "Hello world!" post is created. The site is in English; the button of [README.md](README.md) opens one in Japanese.
+
 ---
 
 ## Known limitations
@@ -177,7 +181,7 @@ assets/css/admin-page.css            … Styles of the template hierarchy screen
 assets/css/admin-bar.css             … Styles of the admin bar of public pages
 languages/                           … Translations
 readme.txt                           … Readme of the WordPress.org Plugin Directory
-.wordpress-org/                      … Banner and other images of WordPress.org (not in the zip)
+.wordpress-org/                      … Banner and other images of WordPress.org, and the Playground blueprints (not in the zip)
 ```
 
 The full specification (in Japanese) is in [SPEC.md](SPEC.md).

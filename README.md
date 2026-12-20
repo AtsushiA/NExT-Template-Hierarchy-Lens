@@ -2,6 +2,8 @@
 
 [English](README.en.md) | 日本語
 
+[![Try in WordPress Playground](https://img.shields.io/badge/Try_in-WordPress_Playground-3858e9?logo=wordpress&logoColor=white)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/AtsushiA/NExT-Template-Hierarchy-Lens/main/.wordpress-org/blueprints/blueprint-ja.json)
+
 サイトエディターの「テンプレート」一覧に、**編集済みのバッジ**、**編集済みだけの絞り込み**、**テンプレート階層のツリー表示**を追加するプラグインです。テンプレートパーツの一覧にも、編集済みのバッジと絞り込みを追加します。外観 ＞ **テンプレート階層** の専用画面では、まだ作っていないテンプレートも含めて階層全体を見渡せます。ログインして公開ページを見ているときは、**アドミンバー**にそのページで使われているテンプレートを表示します。
 
 テーマのテンプレートをどれだけ編集したか、どのテンプレートがどの投稿タイプの、どの画面用なのかを、一覧のまま確かめられます。
@@ -100,6 +102,8 @@
 2. WordPress 管理画面 ＞ プラグイン ＞ 新規追加 ＞ プラグインのアップロード で zip をアップロードし、有効化
 3. サイトエディター ＞ テンプレート、または 外観 ＞ テンプレート階層 を開く。公開ページでは、アドミンバーにテンプレートが表示されます
 
+インストールせずに試すには、冒頭の「Try in WordPress Playground」ボタンを押してください。ブラウザの中で動く WordPress（[WordPress Playground](https://wordpress.org/playground/)）に WordPress.org のプラグインを入れ、サイトエディターのテンプレート一覧を開きます。バッジが見えるように、「個別投稿」のテンプレートとフッターのテンプレートパーツを編集済みにし、「Hello world!」の投稿用のテンプレートを作ってあります。サイトは日本語です。英語のサイトは [README.en.md](README.en.md) のボタンから開けます。
+
 ---
 
 ## 既知の制約
@@ -177,7 +181,7 @@ assets/css/admin-page.css            … テンプレート階層画面のスタ
 assets/css/admin-bar.css             … 公開ページのアドミンバーのスタイル
 languages/                           … 翻訳ファイル
 readme.txt                           … WordPress.org プラグインディレクトリ用の readme
-.wordpress-org/                      … WordPress.org のバナーなどの画像（zip には入らない）
+.wordpress-org/                      … WordPress.org のバナーなどの画像と、Playground の blueprint（zip には入らない）
 ```
 
 詳しい仕様は [SPEC.md](SPEC.md) を参照してください。

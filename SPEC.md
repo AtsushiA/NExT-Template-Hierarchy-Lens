@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 文書バージョン | 0.23 |
+| 文書バージョン | 0.24 |
 | 更新日 | 2026-12-20 |
 | ステータス | v1 を 0.1.0 としてリリース済み（決定内容は「12. 決定事項」）。v2（F5）を 0.2.0 としてリリース済み。v3（F6：テンプレート階層画面）を 0.3.0 としてリリース済み。0.3.1（狭い画面での表示の修正）をリリース済み。v4（F7：公開ページのアドミンバー）を 0.4.0 としてリリース済み。WordPress.org プラグインディレクトリへの公開準備（M12、0.4.1）を進行中 |
 | 検証環境 | Local `test-ai`（管理画面 http://test-ai.local/wp-admin/ ／テンプレート一覧 `site-editor.php?p=/template`）／WordPress 7.2／PHP 8.3／テーマ unitone 28.10.3（ブロックテーマ） |
@@ -631,6 +631,7 @@ playwright.config.ts                 … tests 環境の URL：WP_BASE_URL → .
 .github/workflows/release.yml        … タグ（x.y.z）で zip を作り、GitHub Release に添付。続けて WordPress.org の SVN にアップロード（0.4.1 の次のリリースから）
 readme.txt                           … WordPress.org プラグインディレクトリ用（0.4.1 から）
 .wordpress-org/                      … WordPress.org の SVN の assets/ に置く画像（バナーなど）。zip には入れない
+.wordpress-org/blueprints/           … WordPress Playground の blueprint（英語 blueprint.json、日本語 blueprint-ja.json）
 README.md  README.en.md  SPEC.md
 ```
 
@@ -643,6 +644,11 @@ README.md  README.en.md  SPEC.md
   - リポジトリの Secrets に `SVN_USERNAME`（WordPress.org のユーザー名）と `SVN_PASSWORD`（WordPress.org のプロフィールで作る SVN 用のパスワード）を置く。
   - ジョブは GitHub の環境 `wordpress-org` で動かす。環境に承認者を指定すれば、アップロードの前に承認を待てる。
 - バナー・アイコン・スクリーンショットの元は `.wordpress-org/` に置き（配布用 zip には入れない）、SVN の `assets/` にコピーする。バナーは `banner-772x250.png` と `banner-1544x500.png`、アイコンは `icon-128x128.png` と `icon-256x256.png`、スクリーンショットは readme.txt の Screenshots の順に `screenshot-1.png`〜`screenshot-4.png`。
+- README の「Try in WordPress Playground」ボタンは、`.wordpress-org/blueprints/` の blueprint を GitHub の main から読み込む（`README.md` は日本語の `blueprint-ja.json`、`README.en.md` は英語の `blueprint.json`）。
+  - WordPress.org のプラグインを入れて有効にし、サイトエディターのテンプレート一覧（`site-editor.php?p=/template`）を開く。
+  - バッジが見えるように、`runPHP` でデモ用のデータを作る。有効なテーマの `single` とテンプレートパーツ `footer` を編集済みにし、「Hello world!」の投稿用の `single-post-hello-world` を作る。中身はテーマのものをそのまま使う。サイトエディターの初回の案内は出さない。
+  - 2 つの違いは、日本語のほうが最初に `setSiteLanguage`（`ja`）を行うことだけ。
+  - `blueprint.json` は、SVN の `assets/blueprints/blueprint.json` として WordPress.org のプレビュー（Live Preview）にも使われる。次のリリースのデプロイで SVN に入る。プレビューは、コミッターがプラグインの Advanced の画面で公開にするまで、コミッターにしか見えない。
 - 配布用 zip は `.distignore` に書いたファイルを除いたもの。実行時の Composer／npm の依存もビルド工程もないので、zip の中身は PHP・JS・CSS・翻訳ファイルだけになる。
 
 ### 7.7 テンプレート階層画面の構成（v3）
@@ -881,3 +887,4 @@ v3 の画面の作り方は、着手時に WP 7.2 を調べたうえで PHP の�
 | 0.21 | 2026-12-14 | 0.4.0（v4）のリリースに合わせて、ステータスと M11 を完了に更新 |
 | 0.22 | 2026-12-14 | WordPress.org プラグインディレクトリへの公開準備（M12、0.4.1）：配布方針と `readme.txt`（7.6）、CI の Plugin Check に `plugin_repo` を追加（7.6）、動作要件の通知をプラグイン画面だけに（3） |
 | 0.23 | 2026-12-20 | リリースのワークフローで WordPress.org の SVN にアップロードする（10up/action-wordpress-plugin-deploy）。タグのバージョンを `readme.txt` の `Stable tag` とも照合する（7.6） |
+| 0.24 | 2026-12-20 | README に「Try in WordPress Playground」ボタンを追加。blueprint（日本語・英語）を `.wordpress-org/blueprints/` に置き、WordPress.org のプレビューにも使う（7.6） |
