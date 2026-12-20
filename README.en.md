@@ -243,7 +243,10 @@ wp-env mounts `ntmhl-e2e-fixtures` as a single file. When the file is created ag
 ### CI / Release
 
 - On pushes and pull requests to `main`, GitHub Actions runs phpcs, PHPUnit (WordPress latest × PHP 8.3 / 8.4, and nightly), Plugin Check (including plugin_repo, the checks of the WordPress.org Plugin Directory) and the E2E tests.
-- Pushing a tag such as `0.1.0` builds the plugin zip and attaches it to a GitHub Release. It stops if the tag and the version of the plugin differ.
+- Pushing a tag such as `0.1.0` builds the plugin zip and attaches it to a GitHub Release. It stops if the version of the tag differs from the `Version` of the plugin header, `NTMHL_VERSION` or the `Stable tag` of readme.txt.
+- After the GitHub Release, [10up/action-wordpress-plugin-deploy](https://github.com/10up/action-wordpress-plugin-deploy) uploads the plugin to the WordPress.org SVN: the files of the zip go to `trunk/` and `tags/x.y.z/`, and the images of `.wordpress-org/` to `assets/`. It does nothing when `tags/x.y.z/` already exists.
+  - It needs the repository secrets `SVN_USERNAME` (your WordPress.org username) and `SVN_PASSWORD` (the SVN password you create under "Account & Security" of your WordPress.org profile).
+  - The upload job runs in the GitHub environment `wordpress-org`. Add required reviewers to this environment in the repository settings to approve each upload before it starts.
 
 ---
 

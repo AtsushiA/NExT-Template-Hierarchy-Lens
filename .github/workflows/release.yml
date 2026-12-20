@@ -26,14 +26,17 @@ jobs:
         run: |
           echo "version=${REF_NAME}" >> "$GITHUB_OUTPUT"
 
-      - name: Verify version in plugin header and constant
+      # WordPress.org shows the version of the Stable tag of readme.txt, so
+      # the deploy job below needs it to match too.
+      - name: Verify version in plugin header, constant and readme.txt
         env:
           TAG_VERSION: ${{ steps.meta.outputs.version }}
         run: |
           HEADER_VERSION=$(grep -oP '^\s*\*\s*Version:\s*\K[0-9]+\.[0-9]+\.[0-9]+' "${PLUGIN_SLUG}.php")
           CONSTANT_VERSION=$(grep -oP "define\(\s*'NTMHL_VERSION',\s*'\K[0-9]+\.[0-9]+\.[0-9]+" "${PLUGIN_SLUG}.php")
-          if [ "$HEADER_VERSION" != "$TAG_VERSION" ] || [ "$CONSTANT_VERSION" != "$TAG_VERSION" ]; then
-            echo "::error::Tag version ($TAG_VERSION) does not match the plugin header ($HEADER_VERSION) or NTMHL_VERSION ($CONSTANT_VERSION)"
+          STABLE_TAG=$(grep -oP '^Stable tag:\s*\K[0-9]+\.[0-9]+\.[0-9]+' readme.txt)
+          if [ "$HEADER_VERSION" != "$TAG_VERSION" ] || [ "$CONSTANT_VERSION" != "$TAG_VERSION" ] || [ "$STABLE_TAG" != "$TAG_VERSION" ]; then
+            echo "::error::Tag version ($TAG_VERSION) does not match the plugin header ($HEADER_VERSION), NTMHL_VERSION ($CONSTANT_VERSION) or the Stable tag of readme.txt ($STABLE_TAG)"
             exit 1
           fi
 
@@ -52,3 +55,29 @@ jobs:
         with:
           files: ${{ env.PLUGIN_SLUG }}-${{ steps.meta.outputs.version }}.zip
           generate_release_notes: true
+
+  deploy:
+    name: Deploy to WordPress.org
+    # Only after the versions were verified and the GitHub Release created.
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    # Add required reviewers to this environment in the repository settings
+    # to approve each upload before it starts.
+    environment:
+      name: wordpress-org
+      url: https://wordpress.org/plugins/${{ env.PLUGIN_SLUG }}/
+    steps:
+      - uses: actions/checkout@v4
+
+      # Copies the files of the zip (the repository minus the files of
+      # .distignore) to trunk/ and tags/x.y.z/ of the SVN, and .wordpress-org/
+      # to assets/, in one commit. Does nothing when tags/x.y.z/ already
+      # exists. Pinned to a commit, as it gets the SVN password.
+      - name: Deploy to the WordPress.org SVN
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: ${{ env.PLUGIN_SLUG }}
