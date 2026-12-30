@@ -51,7 +51,8 @@ jobs:
           unzip -l "${PLUGIN_SLUG}-${TAG_VERSION}.zip"
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        # Pinned to a commit, as it runs with contents: write.
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: ${{ env.PLUGIN_SLUG }}-${{ steps.meta.outputs.version }}.zip
           generate_release_notes: true
