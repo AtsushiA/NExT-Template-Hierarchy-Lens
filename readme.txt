@@ -4,7 +4,7 @@ Tags: template hierarchy, site editor, block theme, templates, admin bar
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.4.1
+Stable tag: 0.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -68,6 +68,9 @@ No. It only displays. Deactivate the plugin and everything it added goes away.
 4. The admin bar of a public page: the template in use, the order of use, template parts and patterns.
 
 == Changelog ==
+
+= 0.4.2 =
+* CI: Test against the latest WordPress version fetched from the WordPress.org API.
 
 = 0.4.1 =
 * Prepare for the WordPress.org Plugin Directory: add readme.txt.
