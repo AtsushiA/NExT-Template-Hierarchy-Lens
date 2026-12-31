@@ -55,6 +55,14 @@ jobs:
             php: '8.3'
             experimental: true
     steps:
+      - name: Latest WordPress version
+        id: wp
+        if: matrix.wp == 'latest'
+        run: |
+          version=$(curl -fsSL https://api.wordpress.org/core/version-check/1.7/ | jq -r '.offers[0].current')
+          test -n "$version" && test "$version" != null
+          echo "Latest WordPress: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
@@ -65,7 +73,7 @@ jobs:
         run: composer install --no-interaction
       - name: Install WordPress test suite
         # Arguments: <db-name> <db-user> <db-pass> <db-host> <wp-version>
-        run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ matrix.wp }}
+        run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ steps.wp.outputs.version || matrix.wp }}
       # Unit tests do not load WordPress (Brain Monkey): run them apart from
       # the integration tests, which do.
       - name: Run unit tests
@@ -79,6 +87,13 @@ jobs:
     name: Plugin Check
     runs-on: ubuntu-latest
     steps:
+      - name: Latest WordPress version
+        id: wp
+        run: |
+          version=$(curl -fsSL https://api.wordpress.org/core/version-check/1.7/ | jq -r '.offers[0].current')
+          test -n "$version" && test "$version" != null
+          echo "Latest WordPress: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       # Check what is distributed: the files of the release zip (the
       # repository minus .distignore, as in release.yml), in a directory
@@ -94,6 +109,7 @@ jobs:
           rm .wp-env.json
       - uses: wordpress/plugin-check-action@v1
         with:
+          wp-version: ${{ steps.wp.outputs.version }}
           build-dir: build/next-template-hierarchy-lens
           slug: next-template-hierarchy-lens
           # plugin_repo runs the checks of the WordPress.org Plugin Directory
@@ -109,6 +125,14 @@ jobs:
     name: E2E Tests
     runs-on: ubuntu-latest
     steps:
+      - name: Latest WordPress version
+        id: wp
+        run: |
+          version=$(curl -fsSL https://api.wordpress.org/core/version-check/1.7/ | jq -r '.offers[0].current')
+          test -n "$version" && test "$version" != null
+          echo "Latest WordPress: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "WP_ENV_CORE=https://wordpress.org/wordpress-$version.zip" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
